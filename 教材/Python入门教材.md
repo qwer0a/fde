@@ -2,11 +2,8 @@
 
 > 配套《FDE 零基础手册》前 4 周使用。
 > **本教材所有「输出」都是在这台电脑上用&#x20;**
->
 > `py`
->
 > **&#x20;真跑出来的**
->
 > ，不是手写的想象结果。你照着抄，屏幕上出现的东西应该和这里一字不差。如果不一样，就是代码有出入，不是电脑有问题。
 
 
@@ -61,6 +58,66 @@ print("B")             # → B
 ```
 
 连着两行 `print("A", end="")` 和 `print("B")`，屏幕上是 `AB` 挤在一行。
+
+## print 的两个隐藏参数：sep 和 end
+
+`print` 其实一直带着两个默认值，你没写它也在用：
+
+```python
+print(东西1, 东西2, 东西3, sep=" ", end="\n")
+#                            ↑分隔符   ↑结尾符
+```
+
+- **`sep`** 决定多个东西**中间**用什么隔开，默认是一个空格
+- **`end`** 决定这一行**结尾**放什么，默认是 `\n`（换行）
+
+所以**每次 `print` 结束都会自动换行**，不是它"顺便"换的，是 `end="\n"` 干的。你现在把 `end` 改掉，就等于把那个自动换行换成了别的东西。
+
+真实输出（每行末尾标了 `<行尾>`，方便你看清到底换没换行）：
+
+```python
+print("A")
+print("B")
+# → A<行尾>
+# → B<行尾>          默认 end 是换行，所以分两行
+
+print("A", end="")
+print("B")
+# → AB<行尾>         end 换成"什么都没有"，两行粘成一行
+
+print("A", end=" ")
+print("B")
+# → A B<行尾>        end 换成空格，中间空一格
+
+print("A", end="---")
+print("B")
+# → A---B<行尾>      end 想放什么都行
+```
+
+循环里最能看出区别：
+
+```python
+for i in range(1, 4):
+    print(i)
+# → 1<行尾>
+# → 2<行尾>
+# → 3<行尾>          竖着三行
+
+for i in range(1, 4):
+    print(i, end=" ")
+print()
+# → 1 2 3 <行尾>     横着一行，末尾那个 print() 是用来补一个换行的
+```
+
+`sep` 同理：
+
+```python
+print(1, 2, 3)             # → 1 2 3
+print(1, 2, 3, sep="-")    # → 1-2-3
+print("2026", "12", "04", sep="-")   # → 2026-12-04
+```
+
+**一句话记住**：`sep` 管中间，`end` 管结尾；不写就是用默认（空格和换行）。
 
 ## 为什么
 
@@ -529,6 +586,8 @@ for i in range(1, 11, 3):
 # → 1 4 7 10
 ```
 
+> 这里的 `end=" "` 就是 K1 里说的那个参数：不加它，每个数字会各占一行；加了它，数字横着排一排。
+
 `range` 的三种写法：
 
 
@@ -610,22 +669,502 @@ print(total)                 # ③ 循环结束后才看结果（缩进外）
 
 ***
 
+# K12　列表 list —— 一列东西
+
+## 写法
+
+
+
+```
+变量 = [元素1, 元素2, 元素3]
+变量[序号]              # 取第几个（从 0 开始数）
+```
+
+## 真实输出
+
+
+
+```
+nums = [3, 1, 2]
+print(nums)              # → [3, 1, 2]
+print(nums[0], nums[-1], len(nums))   # → 3 2 3
+
+nums.append(5)           # 往末尾加一个
+print(nums)              # → [3, 1, 2, 5]
+
+nums.sort()              # 原地排序（小的在前）
+print(nums)              # → [1, 2, 3, 5]
+
+print(nums[0:2])         # → [1, 2]      取第 0、1 个，不含 2
+
+nums[0] = 9              # 直接改
+print(nums)              # → [9, 2, 3, 5]
+
+for n in nums:
+    print(n, end=" ")    # → 9 2 3 5
+```
+
+## 为什么
+
+**列表解决 "一列同类的东西" 这个问题。** 十个学生、一百条日志、一万行数据，都不能用十个变量名去装，装不了。列表让它们排成一队，用 "第几个" 去取。
+
+三个必须记住的属性：
+
+
+
+* **从 0 开始数**：第一个是 `[0]`，不是 `[1]`
+
+* `[-1]`**&#x20;是最后一个**，`[-2]` 是倒数第二个
+
+* `len()`**&#x20;数个数**，`nums[0:2]` 是切片（含头不含尾，和 `range` 一个规矩）
+
+## 易错
+
+
+
+| 现象                       | 报错原文                                  | 原因                     |
+| ------------------------ | ------------------------------------- | ---------------------- |
+| 取超了范围                    | `IndexError: list index out of range` | 3 个元素你取 `[10]`         |
+| `nums.sort()` 想拿到新列表     | 它返回 `None`，但 `nums` 本身被改了             | `sort` 是 "原地" 操作，别接返回值 |
+| `nums[0]` 取到 3 却以为是第 1 个 | ——                                    | 从 0 数，这是设计不是 bug       |
+
+
+
+***
+
+# K13　字典 dict —— 按名字取东西
+
+## 写法
+
+
+
+```
+变量 = {"键1": 值1, "键2": 值2}
+变量["键"]
+```
+
+## 真实输出
+
+
+
+```
+p = {"name": "尘封", "age": 25}
+print(p["name"])                    # → 尘封
+
+p["city"] = "重庆"                  # 加一对
+print(p)                            # → {'name': '尘封', 'age': 25, 'city': '重庆'}
+
+print(p.get("job", "没有这个键"))    # → 没有这个键
+print(p.keys())                     # → dict_keys(['name', 'age', 'city'])
+
+for k, v in p.items():
+    print(k, "=", v)
+# → name = 尘封
+# → age = 25
+# → city = 重庆
+```
+
+## 为什么
+
+**列表按 "第几个" 取，字典按 "叫什么" 取。** 后面你接的所有接口返回、所有配置、每一行数据库记录，几乎都是字典 —— 因为现实里的数据都有名字，不是有编号。
+
+`p.get("job", "没找到")` 是安全取法：键不存在时给你一个默认值，不崩。**读外部数据一律用&#x20;**`get`**，不要用&#x20;**`p["job"]`**。**
+
+## 易错
+
+
+
+| 现象     | 报错原文                             |
+| ------ | -------------------------------- |
+| 取不存在的键 | `KeyError: 'job'`                |
+| 键写成数字  | `p[0]` 不等于 `p["0"]`，报 `KeyError` |
+
+遍历时 `.items()` 一次拿键和值，`.keys()` 只拿键，`.values()` 只拿值。
+
+
+
+***
+
+# K14　字符串常用方法
+
+## 真实输出
+
+
+
+```
+s = "  Hello FDE  "
+
+print(repr(s.strip()))                  # → 'Hello FDE'   （去掉首尾空格）
+print(s.strip().upper())                # → HELLO FDE
+print(s.strip().lower())                # → hello fde
+print(s.strip().replace("Hello", "Hi")) # → Hi FDE
+
+print("a,b,c".split(","))               # → ['a', 'b', 'c']   切成列表
+print("-".join(["a", "b", "c"]))        # → a-b-c             拼成字符串
+
+print("abc".startswith("a"), "abc".endswith("z"))   # → True False
+print(len("  Hello FDE  "))             # → 13
+print("hello".count("l"))               # → 2
+print("abc"[0], "abc"[-1])              # → a c
+```
+
+## 为什么
+
+字符串是最脏的数据类型 —— 用户输入带空格、带换行、大小写乱、分隔符不统一。这四个方法（`strip` / `split` / `replace` / `lower`）能解决 80% 的清洗问题，后面做数据处理天天用。
+
+`split` 和 `join` 是一对反向操作：一个把字符串切散，一个把列表粘起来。
+
+## 易错
+
+
+
+* **方法不改变原字符串**：`s.strip()` 返回新的，`s` 本身没变。要生效得 `s = s.strip()`。这是和 `list.sort()` 最大的不同（那个是原地改）。
+
+* `split()` 不传参数时按任意空白切；`split(",")` 只按逗号切。
+
+* `join` 的调用顺序反直觉：`"-".join(列表)`，分隔符在前。
+
+
+
+***
+
+# K15　while / break / continue
+
+## 写法
+
+
+
+```
+while 条件:
+    条件为真就一直重复的事
+```
+
+## 真实输出
+
+
+
+```
+i = 1
+while i <= 3:
+    print(i, end=" ")
+    i = i + 1
+# → 1 2 3
+```
+
+
+
+```
+for x in range(1, 6):
+    if x == 3:
+        break          # 直接跳出整个循环
+    print(x, end=" ")
+# → 1 2
+```
+
+
+
+```
+for x in range(1, 6):
+    if x % 2 == 0:
+        continue       # 跳过这一圈，继续下一圈
+    print(x, end=" ")
+# → 1 3 5
+```
+
+## 为什么
+
+`for` 是 "我知道要转几圈"，`while` 是 "转到条件不成立为止"—— 比如 "一直问用户，直到他输入 quit"。真实程序里大量是后者。
+
+`break` 是**整个退出**，`continue` 是**跳过这一圈接着下一圈**。两个词别记反。
+
+## 易错
+
+
+
+* **死循环**：忘了 `i = i + 1`，条件永远为真，终端刷屏。按 `Ctrl+C` 强制停。
+
+* `for` 里用 `break` 之后，循环外拿不到 "完整跑完" 的信号 —— 后面学 `for...else` 再说。
+
+* `while` 的条件里变量没更新，是最常见的死循环成因。
+
+
+
+***
+
+# K16　函数 def —— 把一段逻辑封起来
+
+## 写法
+
+
+
+```
+def 函数名(参数1, 参数2):
+    ...
+    return 结果
+```
+
+## 真实输出
+
+
+
+```
+def add(a, b):
+    return a + b
+print(add(2, 3))          # → 5
+
+def greet(name="同学"):    # 默认参数
+    return f"你好，{name}"
+print(greet())            # → 你好，同学
+print(greet("尘封"))       # → 你好，尘封
+
+def nothing():
+    print("我做了件事")
+r = nothing()             # → 我做了件事
+print("返回值是:", r)      # → 返回值是: None
+
+def stats(ns):
+    return len(ns), sum(ns)
+print(stats([1, 2, 3]))   # → (3, 6)    返回多个值，实际是个元组
+```
+
+## 为什么
+
+函数解决的是 "这段逻辑我要用第二次"。复制粘贴三次以上，就该封成函数 —— 改的时候只改一处。
+
+`return`**&#x20;和&#x20;**`print`**&#x20;是两件事**，这是初学者最大的坎：
+
+
+
+* `print` 是**往外说给人看**，说完了东西就没了
+
+* `return` 是**把结果交回给调用者**，程序后续能接着用
+
+一个函数不写 `return`，它就返回 `None`。上面 `nothing()` 就是这个情况。
+
+## 易错
+
+
+
+| 现象                                    | 原因                                                        |
+| ------------------------------------- | --------------------------------------------------------- |
+| `x = add(2, 3)` 然后 `print(x + 1)` 得 6 | 正常，`return` 给了 5                                          |
+| `print` 里写了结果却没 `return`，外面拿到 `None`  | 只打印了，没交回                                                  |
+| `def` 忘了冒号 / 函数体没缩进                   | `SyntaxError` / `IndentationError`                        |
+| 参数个数不对                                | `TypeError: add() missing 1 required positional argument` |
+
+
+
+***
+
+# K17　文件读写
+
+## 写法
+
+
+
+```
+with open("文件名", "w", encoding="utf-8") as f:   # w=写入（会清空）
+    f.write("内容\n")
+
+with open("文件名", "r", encoding="utf-8") as f:   # r=读取
+    print(f.read())
+
+with open("文件名", "a", encoding="utf-8") as f:   # a=追加
+    f.write("再来一行\n")
+```
+
+## 真实输出
+
+
+
+```
+with open("demo.txt", "w", encoding="utf-8") as f:
+    f.write("第一行\n")
+    f.write("第二行\n")
+
+with open("demo.txt", "r", encoding="utf-8") as f:
+    print(f.read())
+# → 第一行
+# → 第二行
+
+with open("demo.txt", "r", encoding="utf-8") as f:
+    for line in f:
+        print(repr(line))
+# → '第一行\n'
+# → '第二行\n'
+```
+
+## 为什么
+
+`with`**&#x20;是必须用的写法**，它保证文件用完自动关掉。不写 `with` 就得手动 `f.close()`，忘了关就是资源泄漏 —— 面试会问，工作会出事。
+
+三种模式的差别：`w` 会**清空原文件**再写，`a` 是**加到末尾**，`r` 是读。搞错 `w` 和 `a` 会把数据冲掉。
+
+`encoding="utf-8"` 在 Windows 上**必须写**，否则中文可能变成乱码或报 `UnicodeDecodeError`。
+
+`repr(line)` 能看见每行末尾的 `\n`—— 这解释了为什么 `print` 输出时每行之间有空行（`\n` + print 自己加的换行）。
+
+## 易错
+
+
+
+* 文件不存在还 `r` → `FileNotFoundError: [Errno 2] No such file or directory: 'xxx.txt'`
+
+* 忘了 `encoding="utf-8"` → 中文乱码
+
+* `w` 模式打开已存在的文件 → 内容瞬间清空，无法撤销
+
+
+
+***
+
+# K18　try /except —— 接住报错
+
+## 写法
+
+
+
+```
+try:
+    可能出错的代码
+except 错误类型:
+    出错时怎么办
+```
+
+## 真实输出
+
+
+
+```
+try:
+    int("abc")
+except ValueError:
+    print("输入不合法，已拦住")
+# → 输入不合法，已拦住
+
+try:
+    print(1 / 0)
+except ZeroDivisionError as e:
+    print("ZeroDivisionError:", e)
+# → ZeroDivisionError: division by zero
+
+def safe_int(s, default=0):
+    try:
+        return int(s)
+    except ValueError:
+        return default
+print(safe_int("25"), safe_int("abc"))
+# → 25 0
+```
+
+## 为什么
+
+前面所有报错都是 "程序崩了"。`try` 是唯一能让程序**崩了还继续跑**的东西 —— 用户输错不该让整个服务挂掉。
+
+`as e` 把错误对象接住，能拿到原始错误文字，方便打日志。
+
+## 易错
+
+
+
+* `except:`**&#x20;什么都不写会吞掉所有错误**，包括你自己的代码 bug。永远写具体类型（`ValueError`、`KeyError`）。
+
+* 把整个程序包进一个 `try` → 出错时你不知道哪儿出的。范围要小，越小越好。
+
+* `try` 里做的事太多，出错后状态可能已经乱了一半。原则：**只包真正会出错的那一行**。
+
+
+
+***
+
+# K19　SQLite —— 用 SQL 存数据
+
+> 这是 W5 开始的内容，现在先看个样子，不用会写。
+
+## 写法
+
+
+
+```
+import sqlite3
+
+conn = sqlite3.connect("数据.db")     # 文件数据库；":memory:" 是内存里的临时库
+cur = conn.cursor()
+cur.execute("CREATE TABLE 表名 (列1 类型, 列2 类型)")
+cur.execute("INSERT INTO 表名 (列1, 列2) VALUES (?, ?)", ("值1", "值2"))
+conn.commit()                          # 写入必须 commit，否则不落盘
+cur.execute("SELECT 列1, 列2 FROM 表名 WHERE 条件")
+rows = cur.fetchall()
+conn.close()
+```
+
+## 真实输出
+
+
+
+```
+import sqlite3
+conn = sqlite3.connect(":memory:")
+cur = conn.cursor()
+cur.execute("CREATE TABLE student (id INTEGER PRIMARY KEY, name TEXT, score INTEGER)")
+cur.executemany("INSERT INTO student (name, score) VALUES (?, ?)",
+                [("尘封", 90), ("小明", 75)])
+conn.commit()
+
+cur.execute("SELECT id, name, score FROM student")
+for row in cur.fetchall():
+    print(row)
+# → (1, '尘封', 90)
+# → (2, '小明', 75)
+
+cur.execute("SELECT name, score FROM student WHERE score >= 80")
+print(cur.fetchall())
+# → [('尘封', 90)]
+```
+
+## 为什么
+
+前三天的数据都在内存里，程序一关就没了。数据库解决 "**关掉还在**"。SQLite 是唯一不用装服务、不用配账号的数据库 —— 一个文件就是整个库，所以选它给你入门。后面 W16 装 Docker 之后换 PostgreSQL，SQL 语法几乎一样。
+
+注意 `?` 这个占位符：**永远用它传值，不要用字符串拼接 SQL**（拼字符串会导致 SQL 注入，是安全红线，W11 会专门讲）。
+
+## 易错
+
+
+
+* 忘了 `conn.commit()` → 插入了但查不到，程序一关全没
+
+* `fetchall()` 返回的是**元组列表**，不是字典 —— 取值靠下标 `row[1]`
+
+* 表已存在还 `CREATE TABLE` → `OperationalError: table student already exists`
+
+
+
+***
+
 # 附录 A　报错速查表
 
 看到报错先做三件事：**① 只看最后一行　② 抄出英文关键词　③ 拿关键词 + 一句人话去查或问**。
 
 
 
-| 报错关键词                                                    | 中文意思       | 通常原因                    | 去哪修            |
-| -------------------------------------------------------- | ---------- | ----------------------- | -------------- |
-| `SyntaxError: expected ':'`                              | 少冒号        | if/for 后忘写 `:`          | 该行末尾           |
-| `SyntaxError: invalid syntax`                            | 语法不合法      | 括号不配对、用了中文标点            | 报错行的前一行也要看     |
-| `IndentationError: expected an indented block`           | 该缩进没缩进     | 冒号后直接顶格                 | 下一行开头          |
-| `IndentationError: unindent does not match...`           | 缩进对不齐      | Tab 和空格混用               | 全选后统一转空格       |
-| `NameError: name 'xxx' is not defined`                   | 这个名字不存在    | 拼错、没赋值、引号忘了加            | 查拼写和赋值顺序       |
-| `ValueError: invalid literal for int()`                  | 这段文字不是合法整数 | 输入了字母或小数还硬转 `int`       | 换 `float` 或先校验 |
-| `TypeError: can only concatenate str (not "int") to str` | 文字不能和数字相加  | 忘了 `str()` 或忘了 `f`      | 用 f-string     |
-| `TypeError: 'xxx' object is not callable`                | 这东西不能当函数用  | 变量名撞了函数名（如 `print = 1`） | 改名             |
+| 报错关键词                                                     | 中文意思       | 通常原因                      | 去哪修            |
+| --------------------------------------------------------- | ---------- | ------------------------- | -------------- |
+| `SyntaxError: expected ':'`                               | 少冒号        | if/for 后忘写 `:`            | 该行末尾           |
+| `SyntaxError: invalid syntax`                             | 语法不合法      | 括号不配对、用了中文标点              | 报错行的前一行也要看     |
+| `IndentationError: expected an indented block`            | 该缩进没缩进     | 冒号后直接顶格                   | 下一行开头          |
+| `IndentationError: unindent does not match...`            | 缩进对不齐      | Tab 和空格混用                 | 全选后统一转空格       |
+| `NameError: name 'xxx' is not defined`                    | 这个名字不存在    | 拼错、没赋值、引号忘了加              | 查拼写和赋值顺序       |
+| `ValueError: invalid literal for int()`                   | 这段文字不是合法整数 | 输入了字母或小数还硬转 `int`         | 换 `float` 或先校验 |
+| `TypeError: can only concatenate str (not "int") to str`  | 文字不能和数字相加  | 忘了 `str()` 或忘了 `f`        | 用 f-string     |
+| `TypeError: 'xxx' object is not callable`                 | 这东西不能当函数用  | 变量名撞了函数名（如 `print = 1`）   | 改名             |
+| `TypeError: add() missing 1 required positional argument` | 少传参数       | 函数要 2 个你给了 1 个            | 补参数            |
+| `IndexError: list index out of range`                     | 下标超范围      | 列表 3 个元素取了 `[10]`         | 先看 `len()`     |
+| `KeyError: 'xxx'`                                         | 字典里没这个键    | 键名拼错，或该用 `.get()`         | 见 K13          |
+| `FileNotFoundError: [Errno 2] No such file or directory`  | 文件不存在      | 路径错，或终端不在那个目录             | 先 `dir` 看目录    |
+| `ZeroDivisionError: division by zero`                     | 除以零        | 分母算出来是 0                  | 加判断            |
+| `OperationalError: table xxx already exists`              | 表已存在       | 重复建表                      | 换表名或先删表        |
+| `UnicodeDecodeError`                                      | 解码失败       | 文件不是 utf-8，或没写 `encoding` | 见 K17          |
 
 **中文全角标点**是隐形杀手：`（`、`"`、`：`、`，` 都会导致 `SyntaxError`。输入法切到英文再写代码。
 
@@ -633,7 +1172,7 @@ print(total)                 # ③ 循环结束后才看结果（缩进外）
 
 ***
 
-# 附录 B　最容易混的五组
+# 附录 B　最容易混的七组
 
 
 
@@ -644,6 +1183,8 @@ print(total)                 # ③ 循环结束后才看结果（缩进外）
 | `int` / `float`   | 只认整数 / 都认，但结果带 `.0`      |
 | `print` / `input` | 往外说 / 往里听，input 拿回的一定是文字 |
 | 缩进内 / 缩进外         | 每圈做 / 只做一次               |
+| `print(x)` / `print(x, end=" ")` | 每次打完自动换行 / 打完后停在原地，接着往后写 |
+| `sep` / `end`     | 管多个值**中间**用什么隔开 / 管这一行**结尾**放什么 |
 
 
 
@@ -673,6 +1214,22 @@ print(total)                 # ③ 循环结束后才看结果（缩进外）
 
 10. 看到 `IndentationError` 该去哪一行找问题？
 
+11. `nums.sort()` 之后 `print(nums.sort())` 为什么会打出 `None`？
+
+12. 字典取不存在的键，用 `[]` 和用 `.get()` 有什么区别？
+
+13. `s.strip()` 之后 `s` 变了吗？
+
+14. `break` 和 `continue` 的区别？
+
+15. 函数里只 `print` 不 `return`，调用者拿到的是什么？
+
+16. 打开文件为什么必须写 `encoding="utf-8"`？
+
+17. `except:` 什么都不写有什么风险？
+
+18. SQLite 插入数据后忘了 `commit()` 会怎样？
+
 
 
 ***
@@ -681,6 +1238,8 @@ print(total)                 # ③ 循环结束后才看结果（缩进外）
 
 每学一个新语法，就往这本加一节，格式不变：**写法 → 真实输出 → 为什么 → 易错**。
 
-已经排队的：列表与字典（W2）、函数 `def`（W2）、`while` 与 `break`（W2）、字符串方法（W3）、文件读写（W3）、异常处理 `try`（W3）、SQLite（W5 起）。
+**已收（K1–K19）**：print、变量、类型、运算符、input、类型转换、f-string、比较与布尔、if/elif/else、for/range、累加模式、列表、字典、字符串方法、while/break/continue、函数 def、文件读写、try/except、SQLite。
+
+**排队的**：模块与 `import`、类与对象（W3）、虚拟环境与依赖管理、`requests` 调接口（W6）、FastAPI 写服务（W8 起）、日志 `logging`（W3）、pytest 写测试、`git` 分支与冲突。
 
 看不懂的地方，就把那一段贴给我，我拆开讲。
