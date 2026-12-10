@@ -3,17 +3,17 @@ import todolib
 todo = todolib.TodoList()
 #选择需要标记为完成的项
 def ask_index():
-    while True:
-        s = input("第几项：").strip()
-        try:
-            n = int(s)
-        except ValueError:
-            print("请输入数字，别输入文字")
-            continue
-        if n<=1 or n>len(todo.todos):
-            print(f"清单只有{len(todo.todos)}项")
-            continue
-        return n
+        while True:
+            s = input("第几项：").strip()
+            try:
+                n = int(s)
+            except ValueError:
+                print("请输入数字，别输入文字")
+                continue
+            if n<1 or n>len(todo.todos):
+                print(f"清单只有{len(todo.todos)}项")
+                continue
+            return n
 #需要添加的内容
 def ask_task():
     while True:
@@ -29,26 +29,27 @@ def ask_choice():
         if s in ["1","2","3","4","5"]:
             return s
         print("只能输入 1 到 5 请重问")
-while True:
-    print("1 添加  2 查看  3 退出  4 标记完成 5 统计")
-    choice = ask_choice()
+if __name__ == "__main__":
+    while True:
+        print("1 添加  2 查看  3 退出  4 标记完成 5 统计")
+        choice = ask_choice()
 
-    if choice == "1":
-        task = ask_task()
-        todo.add(task)
-        print("已添加")
-    elif choice == "2":
-        todo.show()
-    elif choice == "3":
-        print("再见")
-        break
-    elif choice == "4":
-        index = ask_index()
-        if todo.mark_done(index):
-            print("标记完成")
+        if choice == "1":
+            task = ask_task()
+            todo.add(task)
+            print("已添加")
+        elif choice == "2":
+            todo.show()
+        elif choice == "3":
+            print("再见")
+            break
+        elif choice == "4":
+            index = ask_index()
+            if todo.mark_done(index):
+                print("标记完成")
+            else:
+                print("没有这一项")
+        elif choice == "5":
+            print(f"还有{todo.count()}项未完成")
         else:
-            print("没有这一项")
-    elif choice == "5":
-        print(f"还有{todo.count()}项未完成")
-    else:
-        print("没有这个选择")
+            print("没有这个选择")
