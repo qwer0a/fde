@@ -48,3 +48,9 @@ class TodoList:
         x = self.todos.pop(index-1)
         self.save()
         return x
+    def update(self,index,new_task):
+        if index<1 or index>len(self.todos):
+            return False
+        self.todos[index - 1]['任务'] = new_task
+        self.save()
+        return True
