@@ -26,12 +26,12 @@ def ask_task():
 def ask_choice():
     while True:
         s = input("请选择:").strip()
-        if s in ["1","2","3","4","5","6","7"]:
+        if s in ["1","2","3","4","5","6","7","8"]:
             return s
-        print("只能输入 1 到 7 请重问")
+        print("只能输入 1 到 8 请重问")
 if __name__ == "__main__":
     while True:
-        print("1 添加  2 查看  3 退出  4 标记完成 5 统计 6 删除 7 修改")
+        print("1 添加  2 查看  3 退出  4 标记完成 5 统计 6 删除 7 修改 8 搜索")
         choice = ask_choice()
 
         if choice == "1":
@@ -66,5 +66,16 @@ if __name__ == "__main__":
                 new_task = ask_task()
                 todo.update(index,new_task)
                 print("已修改")
+        elif choice =="8":
+            if len(todo.todos) == 0:
+                print("清单是空的，无法修改")
+            else:
+                keyword = input("请输入关键词；").strip()
+                found = todo.search(keyword)
+                if found == 0:
+                    print("没有找到")
+                else:
+                    print(f"找到{found}条数据")
+
         else:
             print("没有这个选择")

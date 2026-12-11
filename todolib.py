@@ -54,3 +54,14 @@ class TodoList:
         self.todos[index - 1]['任务'] = new_task
         self.save()
         return True
+    def search(self,keyword):
+        found = 0
+        for i,t in enumerate(self.todos,1):
+            if keyword in t["任务"]:
+                if t["完成"]:
+                    mark = "[x]"
+                else:
+                    mark = "[ ]"
+                print(f"{i}.{mark}{t['任务']}")
+                found =found +1
+        return found
