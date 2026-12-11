@@ -26,12 +26,12 @@ def ask_task():
 def ask_choice():
     while True:
         s = input("请选择:").strip()
-        if s in ["1","2","3","4","5"]:
+        if s in ["1","2","3","4","5","6"]:
             return s
-        print("只能输入 1 到 5 请重问")
+        print("只能输入 1 到 6 请重问")
 if __name__ == "__main__":
     while True:
-        print("1 添加  2 查看  3 退出  4 标记完成 5 统计")
+        print("1 添加  2 查看  3 退出  4 标记完成 5 统计 6 删除")
         choice = ask_choice()
 
         if choice == "1":
@@ -51,5 +51,13 @@ if __name__ == "__main__":
                 print("没有这一项")
         elif choice == "5":
             print(f"还有{todo.count()}项未完成")
+        elif choice =="6":
+            if len(todo.todos) == 0:
+                print("无内容可删")
+            else:
+                todo.show()
+                index = ask_index()
+                x = todo.delete(index)
+                print(f"{x["任务"]}已被删除")
         else:
             print("没有这个选择")

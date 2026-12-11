@@ -6,22 +6,18 @@ FILE = "mytodo.json"
 class TodoList:
     def __init__(self):
         self.todos = self.load()
-
     def load(self):
         try:
             with open(FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except FileNotFoundError:
             return []
-
     def save(self):
         with open(FILE, "w", encoding="utf-8") as f:
             json.dump(self.todos, f, ensure_ascii=False, indent=2)
-
     def add(self, task):
         self.todos.append({"任务": task, "完成": False})
         self.save()
-
     def show(self):
         if len(self.todos) == 0:
             print("清单是空的")
@@ -34,7 +30,6 @@ class TodoList:
                 mark = "[ ]"
             print(f"{k}. {mark} {t['任务']}")
             k = k + 1
-
     def mark_done(self, index):
         if index < 1 or index > len(self.todos):
             return False
@@ -47,4 +42,9 @@ class TodoList:
             if not l["完成"]:
                 g =g+1
         return g
-    
+    def delete(self,index):
+        if index<1 or index > len(self.todos):
+            return None
+        x = self.todos.pop(index-1)
+        self.save()
+        return x
