@@ -28,7 +28,7 @@ class TodoList:
                 mark = "[x]"
             else:
                 mark = "[ ]"
-            print(f"{k}. {mark} {t['任务']}({t.get("创建","时间未知")})")
+            print(f"{k}. {mark} {t['任务']}({t.get('创建','时间未知')})")
             k = k + 1
     def mark_done(self, index):
         if index < 1 or index > len(self.todos):
