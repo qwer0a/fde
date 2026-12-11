@@ -1,5 +1,5 @@
 import json
-
+import datetime
 FILE = "mytodo.json"
 
 
@@ -16,7 +16,7 @@ class TodoList:
         with open(FILE, "w", encoding="utf-8") as f:
             json.dump(self.todos, f, ensure_ascii=False, indent=2)
     def add(self, task):
-        self.todos.append({"任务": task, "完成": False})
+        self.todos.append({"任务": task, "完成": False,"创建":datetime.datetime.now().strftime("%Y-%m-%d %H:%M")})
         self.save()
     def show(self):
         if len(self.todos) == 0:
@@ -28,7 +28,7 @@ class TodoList:
                 mark = "[x]"
             else:
                 mark = "[ ]"
-            print(f"{k}. {mark} {t['任务']}")
+            print(f"{k}. {mark} {t['任务']}({t.get("创建","时间未知")})")
             k = k + 1
     def mark_done(self, index):
         if index < 1 or index > len(self.todos):
