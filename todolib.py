@@ -18,16 +18,17 @@ class TodoList:
     def add(self, task):
         self.todos.append({"任务": task, "完成": False,"创建":datetime.datetime.now().strftime("%Y-%m-%d %H:%M")})
         self.save()
+    def mark_of(self, t):
+        if t["完成"]:
+            return "[x]"
+        return "[ ]"
     def show(self):
         if len(self.todos) == 0:
             print("清单是空的")
             return
         k = 1
         for t in self.todos:
-            if t["完成"]:
-                mark = "[x]"
-            else:
-                mark = "[ ]"
+            mark = self.mark_of(t)
             print(f"{k}. {mark} {t['任务']}({t.get('创建','时间未知')})")
             k = k + 1
     def mark_done(self, index):
@@ -58,10 +59,7 @@ class TodoList:
         found = 0
         for i,t in enumerate(self.todos,1):
             if keyword in t["任务"]:
-                if t["完成"]:
-                    mark = "[x]"
-                else:
-                    mark = "[ ]"
+                mark = self.mark_of(t)
                 print(f"{i}. {mark} {t['任务']}")
                 found =found +1
         return found
