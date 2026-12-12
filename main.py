@@ -56,7 +56,7 @@ if __name__ == "__main__":
                 todo.show()
                 index = ask_index()
                 x = todo.delete(index)
-                print(f"{x["任务"]}已被删除")
+                print(f"{x['任务']}已被删除")
         elif choice =="7":
             if len(todo.todos) == 0:
                 print("清单是空的，无法修改")
@@ -68,7 +68,7 @@ if __name__ == "__main__":
                 print("已修改")
         elif choice =="8":
             if len(todo.todos) == 0:
-                print("清单是空的，无法修改")
+                print("清单是空的，没得搜")
             else:
                 keyword = input("请输入关键词；").strip()
                 found = todo.search(keyword)

@@ -62,6 +62,6 @@ class TodoList:
                     mark = "[x]"
                 else:
                     mark = "[ ]"
-                print(f"{i}.{mark}{t['任务']}")
+                print(f"{i}. {mark} {t['任务']}")
                 found =found +1
         return found
