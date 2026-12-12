@@ -24,15 +24,17 @@ class TodoList:
         if t["完成"]:
             return "[x]"
         return "[ ]"
+    def lines(self):
+        result = []
+        for i, t in enumerate(self.todos, 1):
+            result.append(f"{i}. {self.mark_of(t)} {t['任务']}({t.get('创建','时间未知')})")
+        return result
     def show(self):
-        if len(self.todos) == 0:
+        if self.is_empty():
             print("清单是空的")
             return
-        k = 1
-        for t in self.todos:
-            mark = self.mark_of(t)
-            print(f"{k}. {mark} {t['任务']}({t.get('创建','时间未知')})")
-            k = k + 1
+        for line in self.lines():
+            print(line)
     def mark_done(self, index):
         if index < 1 or index > len(self.todos):
             return False

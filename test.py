@@ -29,6 +29,12 @@ check("越界 mark_done 返回 False", x.mark_done(99) == False)
 x.add("BBB")
 x.add("CCC")
 check("add了两次之后 count是 2",x.count() == 2)
+x.todos = [{"任务": "写周报", "完成": True, "创建": "2026-12-12 10:00"}]
+check("lines 一行带时间", x.lines() == ["1. [x] 写周报(2026-12-12 10:00)"])
+
+x.todos = [{"任务": "买牛奶", "完成": False}]
+check("lines 缺时间显示时间未知", x.lines() == ["1. [ ] 买牛奶(时间未知)"])
+
 while not x.is_empty():
     x.delete(len(x.todos))
 check("把唯一一条删掉之后，is_empty又变回True",x.is_empty() == True)
