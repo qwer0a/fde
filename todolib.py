@@ -18,6 +18,8 @@ class TodoList:
     def add(self, task):
         self.todos.append({"任务": task, "完成": False,"创建":datetime.datetime.now().strftime("%Y-%m-%d %H:%M")})
         self.save()
+    def is_empty(self):
+        return len(self.todos) == 0
     def mark_of(self, t):
         if t["完成"]:
             return "[x]"

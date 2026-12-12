@@ -50,7 +50,7 @@ if __name__ == "__main__":
         elif choice == "5":
             print(f"还有{todo.count()}项未完成")
         elif choice =="6":
-            if len(todo.todos) == 0:
+            if todo.is_empty():
                 print("无内容可删")
             else:
                 todo.show()
@@ -58,7 +58,7 @@ if __name__ == "__main__":
                 x = todo.delete(index)
                 print(f"{x['任务']}已被删除")
         elif choice =="7":
-            if len(todo.todos) == 0:
+            if todo.is_empty():
                 print("清单是空的，无法修改")
             else:
                 todo.show()
@@ -67,7 +67,7 @@ if __name__ == "__main__":
                 todo.update(index,new_task)
                 print("已修改")
         elif choice =="8":
-            if len(todo.todos) == 0:
+            if todo.is_empty():
                 print("清单是空的，没得搜")
             else:
                 keyword = input("请输入关键词；").strip()
