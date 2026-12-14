@@ -37,10 +37,12 @@ class TodoList:
             return "今天到期"
         else:
             return f"已过 {-差.days} 天"
+    def one_line(self, i, t):
+        return f"{i}. {self.mark_of(t)} {t['任务']}({t.get('创建','时间未知')})[{self.due_text(t)}]"
     def lines(self):
         result = []
         for i, t in enumerate(self.todos, 1):
-            result.append(f"{i}. {self.mark_of(t)} {t['任务']}({t.get('创建','时间未知')})[{self.due_text(t)}]")
+            result.append(self.one_line(i, t))
         return result
     def show(self):
         if self.is_empty():
@@ -76,7 +78,7 @@ class TodoList:
         result = []
         for i, t in enumerate(self.todos, 1):
             if keyword in t["任务"]:
-                result.append(f"{i}. {self.mark_of(t)} {t['任务']}")
+                result.append(self.one_line(i, t))
         return result
     def search(self,keyword):
         lines = self.search_lines(keyword)

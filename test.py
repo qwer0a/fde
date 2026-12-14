@@ -47,6 +47,7 @@ x.todos = [
     {"任务": "洗衣服", "完成": False},
     {"任务": "买牛奶", "完成": False},
 ]
-check("search_lines 序号是原始序号", x.search_lines("牛奶") == ["2. [ ] 买牛奶"])
+check("search_lines 序号是原始序号", x.search_lines("牛奶") == ["2. [ ] 买牛奶(时间未知)[未设截止]"])
+
 
 print(f"通过 {ok} 条，失败 {bad} 条")
