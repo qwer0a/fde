@@ -15,8 +15,8 @@ class TodoList:
     def save(self):
         with open(FILE, "w", encoding="utf-8") as f:
             json.dump(self.todos, f, ensure_ascii=False, indent=2)
-    def add(self, task):
-        self.todos.append({"任务": task, "完成": False,"创建":datetime.datetime.now().strftime("%Y-%m-%d %H:%M")})
+    def add(self, task,due=""):
+        self.todos.append({"任务": task, "完成": False,"创建":datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),"截止":due,})
         self.save()
     def is_empty(self):
         return len(self.todos) == 0
@@ -59,11 +59,14 @@ class TodoList:
         self.todos[index - 1]['任务'] = new_task
         self.save()
         return True
-    def search(self,keyword):
-        found = 0
-        for i,t in enumerate(self.todos,1):
+    def search_lines(self, keyword):
+        result = []
+        for i, t in enumerate(self.todos, 1):
             if keyword in t["任务"]:
-                mark = self.mark_of(t)
-                print(f"{i}. {mark} {t['任务']}")
-                found =found +1
-        return found
+                result.append(f"{i}. {self.mark_of(t)} {t['任务']}")
+        return result
+    def search(self,keyword):
+        lines = self.search_lines(keyword)
+        for line in lines:
+            print(line)
+        return len(lines)

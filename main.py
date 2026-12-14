@@ -1,4 +1,5 @@
 import todolib
+import datetime
 
 todo = todolib.TodoList()
 #选择需要标记为完成的项
@@ -22,6 +23,18 @@ def ask_task():
             print("任务不能是空的")
             continue
         return s
+#问时间格式直到合适的
+def ask_due():
+    while True:
+        s = input("截止日期（如 2026-12-25，直接回车不设）：").strip()
+        if s == "":
+            return ""
+        try:
+            datetime.datetime.strptime(s, "%Y-%m-%d")
+        except ValueError:
+            print("格式不对，要像 2026-12-25 这样")
+            continue
+        return s
 #范围内选择
 def ask_choice():
     while True:
@@ -36,7 +49,8 @@ if __name__ == "__main__":
 
         if choice == "1":
             task = ask_task()
-            todo.add(task)
+            due = ask_due()
+            todo.add(task,due)
             print("已添加")
         elif choice == "2":
             todo.show()
