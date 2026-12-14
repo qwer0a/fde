@@ -30,14 +30,21 @@ x.add("BBB")
 x.add("CCC")
 check("add了两次之后 count是 2",x.count() == 2)
 x.todos = [{"任务": "写周报", "完成": True, "创建": "2026-12-12 10:00"}]
-check("lines 一行带时间", x.lines() == ["1. [x] 写周报(2026-12-12 10:00)"])
+check("lines 一行带时间", x.lines() == ["1. [x] 写周报(2026-12-12 10:00)[未设截止]"])
 
 x.todos = [{"任务": "买牛奶", "完成": False}]
-check("lines 缺时间显示时间未知", x.lines() == ["1. [ ] 买牛奶(时间未知)"])
+check("lines 缺时间显示时间未知", x.lines() == ["1. [ ] 买牛奶(时间未知)[未设截止]"])
+x.todos = [{"任务": "交周报", "完成": False, "创建": "2026-12-12 10:00", "截止": "2026-12-25"}]
+check("due_text 未来给 剩 N 天", x.due_text(x.todos[0]) == "剩 11 天")
 
 while not x.is_empty():
     x.delete(len(x.todos))
 check("把唯一一条删掉之后，is_empty又变回True",x.is_empty() == True)
 check("delete越界（传 99）时，返回的应该是None.",x.delete(99) == None)
-print(f"通过 {ok} 条，失败 {bad} 条")
+x.todos = [
+    {"任务": "洗衣服", "完成": False},
+    {"任务": "买牛奶", "完成": False},
+]
+check("search_lines 序号是原始序号", x.search_lines("牛奶") == ["2. [ ] 买牛奶"])
 
+print(f"通过 {ok} 条，失败 {bad} 条")

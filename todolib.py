@@ -24,10 +24,23 @@ class TodoList:
         if t["完成"]:
             return "[x]"
         return "[ ]"
+    def due_text(self, t):
+        截止日期 = t.get("截止", "")
+        if 截止日期 == "":
+            return "未设截止"
+        目标 = datetime.datetime.strptime(截止日期, "%Y-%m-%d").date()
+        今天 = datetime.date.today()
+        差 = 目标 - 今天
+        if 差.days > 0:
+            return f"剩 {差.days} 天"
+        elif 差.days == 0:
+            return "今天到期"
+        else:
+            return f"已过 {-差.days} 天"
     def lines(self):
         result = []
         for i, t in enumerate(self.todos, 1):
-            result.append(f"{i}. {self.mark_of(t)} {t['任务']}({t.get('创建','时间未知')})")
+            result.append(f"{i}. {self.mark_of(t)} {t['任务']}({t.get('创建','时间未知')})[{self.due_text(t)}]")
         return result
     def show(self):
         if self.is_empty():
