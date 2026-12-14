@@ -1,4 +1,5 @@
 import todolib
+import datetime
 
 todolib.FILE = "test_todo.json"
 ok = 0
@@ -34,8 +35,9 @@ check("lines 一行带时间", x.lines() == ["1. [x] 写周报(2026-12-12 10:00)
 
 x.todos = [{"任务": "买牛奶", "完成": False}]
 check("lines 缺时间显示时间未知", x.lines() == ["1. [ ] 买牛奶(时间未知)[未设截止]"])
-x.todos = [{"任务": "交周报", "完成": False, "创建": "2026-12-12 10:00", "截止": "2026-12-25"}]
-check("due_text 未来给 剩 N 天", x.due_text(x.todos[0]) == "剩 11 天")
+三天后 = (datetime.date.today() + datetime.timedelta(days=3)).strftime("%Y-%m-%d")
+x.todos = [{"任务": "交周报", "完成": False, "创建": "2026-12-12 10:00", "截止": 三天后}]
+check("due_text 三天后是 剩 3 天", x.due_text(x.todos[0]) == "剩 3 天")
 
 while not x.is_empty():
     x.delete(len(x.todos))
