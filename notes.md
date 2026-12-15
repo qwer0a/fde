@@ -11,3 +11,13 @@ W4D5 我估计要改的地方：
 2.lib里定义相关功能函数
 3.
 ...
+【架构】
+mytodo.json   = 硬盘上的账本（关程序还在）
+self.todos    = 内存里的那份（关程序就没了）
+todolib.py    = 记账规矩，只有 load/save 碰 json
+main.py       = 柜台，只调方法，不碰 json
+test.py       = 直接测记账规矩，不经过柜台
+改完必须 save()，不然只在内存里
+load 只在 __init__ 跑一次，之后内存当家
+show 不读文件，只读 self.todos
+save 的 open(...,"w") 会顺手建文件 → 删了也会复活
