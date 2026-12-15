@@ -1,5 +1,6 @@
 import json
 import datetime
+import os
 FILE = "mytodo.json"
 
 
@@ -11,6 +12,11 @@ class TodoList:
             with open(FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except FileNotFoundError:
+            return []
+        except json.JSONDecodeError:
+            备份 = FILE + "." + datetime.datetime.now().strftime("%Y%m%d%H%M%S%f") + ".bad"
+            os.rename(FILE, 备份)
+            print(f"数据文件损坏，已备份为 {备份}，本次用空清单启动")
             return []
     def save(self):
         with open(FILE, "w", encoding="utf-8") as f:
@@ -44,18 +50,39 @@ class TodoList:
         for i, t in enumerate(self.todos, 1):
             result.append(self.one_line(i, t))
         return result
+    def due_key(self, p):
+        截止 = p[1].get("截止", "")
+        if 截止 == "":
+            return "9999"
+        return 截止
+    def sorted_lines(self):
+        pairs = []
+        for i, t in enumerate(self.todos, 1):
+            pairs.append([i, t])
+        pairs = sorted(pairs, key=self.due_key)
+        result = []
+        for p in pairs:
+            result.append(self.one_line(p[0], p[1]))
+        return result
+    def show_sorted(self):
+        if self.is_empty():
+            print("清单是空的")
+            return
+        for line in self.sorted_lines():
+            print(line)
     def show(self):
         if self.is_empty():
             print("清单是空的")
             return
         for line in self.lines():
             print(line)
-    def mark_done(self, index):
+    def toggle_done(self, index):
         if index < 1 or index > len(self.todos):
-            return False
-        self.todos[index - 1]["完成"] = True
+            return None
+        t = self.todos[index - 1]
+        t["完成"] = not t["完成"]
         self.save()
-        return True
+        return t["完成"]
     def count(self):
         g=0
         for l in self.todos:
@@ -68,10 +95,11 @@ class TodoList:
         x = self.todos.pop(index-1)
         self.save()
         return x
-    def update(self,index,new_task):
+    def update(self,index,new_task, new_due):
         if index<1 or index>len(self.todos):
             return False
         self.todos[index - 1]['任务'] = new_task
+        self.todos[index - 1]["截止"] = new_due
         self.save()
         return True
     def search_lines(self, keyword):
@@ -85,3 +113,18 @@ class TodoList:
         for line in lines:
             print(line)
         return len(lines)
+    def is_overdue(self, t):
+        if t["完成"]:
+            return False
+        截止 = t.get("截止", "")
+        if 截止 == "":
+            return False
+        目标 = datetime.datetime.strptime(截止, "%Y-%m-%d").date()
+        今天 = datetime.date.today()
+        return (目标 - 今天).days < 0
+    def overdue_count(self):
+        n = 0
+        for t in self.todos:
+            if self.is_overdue(t):
+                n = n + 1
+        return n
