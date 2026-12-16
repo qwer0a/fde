@@ -5,9 +5,9 @@ import datetime
 def 初始化菜单选项():
     while True:
         choice = input("请选择").strip()
-        if choice in ["1","2","3","4","5","6"]:
+        if choice in ["1","2","3","4","5","6","7"]:
             return choice
-        print("选择范围仅为1到6，请重新选择")
+        print("选择范围仅为1到7，请重新选择")
 def 内部选择():
     while True:
         try:
@@ -50,7 +50,7 @@ def 问类型():
         print("只能选 1 或 2")
 if __name__ == "__main__":
     while True:
-        print("1 记一笔  2 看全部  3 统计 4 删除 5 修改 6 退出")
+        print("1 记一笔  2 看全部  3 统计 4 删除 5 修改 6 搜索 7 退出")
         选择 = 初始化菜单选项()
         if 选择 =="1":
             项目,金额,类型,日期 = 问一笔()
@@ -83,5 +83,14 @@ if __name__ == "__main__":
             else:
                 print("没有这条记录")
         elif 选择 == "6":
+            关键词 = input("请输入要查找的内容：").strip()
+            搜索内容 = 账.search_lines(关键词)
+            if len(搜索内容) == 0:
+                print(f"没找到包含{关键词}的记录")
+            else:  
+                for i in 搜索内容:
+                    print(i)
+                print(f"共找到{len(搜索内容)}条")
+        elif 选择 == "7":
             print("再见")
             break

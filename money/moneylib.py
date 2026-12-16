@@ -17,10 +17,18 @@ class MoneyList:
         账面  = {"项目":项目,"金额":金额,"类型":类型,"日期":日期}
         self.记录.append(账面)
         self.save()
+    def 显示规范(self,i,t):
+        return f"{i}. [{t["类型"]}] {t["项目"]}  {t["金额"]//100}.{t["金额"]%100:02d} 元  {t["日期"]}"
+    def search_lines(self, 关键词):
+        列表 = []
+        for i,t in enumerate(self.记录,1):
+            if 关键词 in t["项目"]:    
+                列表.append(self.显示规范(i,t))
+        return 列表
     def lines(self):
         输出内容 = []
         for i,t in enumerate(self.记录,1):
-            输出内容.append(f"{i}. [{t["类型"]}] {t["项目"]}  {t["金额"]//100}.{t["金额"]%100:02d} 元  {t["日期"]}")
+            输出内容.append(self.显示规范(i,t))
         return 输出内容
     def show(self):
         if len(self.记录) ==0:
@@ -62,3 +70,4 @@ class MoneyList:
         self.记录[index - 1] = 账面
         self.save()
         return True
+    
