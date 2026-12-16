@@ -106,3 +106,14 @@ except...
     ② 会拦吗（有 return 走掉）
     ③ 会放行吗（原样交出去，然后在别处炸）
   这三个是完全不同的结果，不能互相代替
+  
+A?? self.load() 写成自己调自己 → RecursionError
+    判断法：方法名前面是什么？json. 是模块，self. 是你自己
+
+A?? json.load() 少参数 f
+    第一次跑不炸（文件不存在走 except），第二次必炸
+    判断法：一个 bug 挡住了另一个，看着像对的
+
+A?? elif 输入日期.datatimes.strftime:  三个错叠一起
+    datatimes 拼错 + str 没这属性 + 没加括号
+    判断法：.方法 不加括号 = 拿到方法本身，判断真假永远为真
