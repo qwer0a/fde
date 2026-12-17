@@ -2,7 +2,13 @@ import json
 import os
 import datetime
 FILE = "money.json"
-
+def 分转元(分):
+    if 分>=0:
+        return f"{分//100}.{分%100:02d}"
+    if 分<0:
+        负数 = "-"
+        相对数 = -分
+        return f"{负数}{相对数//100}.{相对数%100:02d}"
 class MoneyList:
     def __init__(self):
         self.记录 = self.load()
@@ -25,7 +31,7 @@ class MoneyList:
         self.记录.append(账面)
         self.save()
     def 显示规范(self,i,t):
-        return f"{i}. [{t["类型"]}] {t["项目"]}  {t["金额"]//100}.{t["金额"]%100:02d} 元  {t["日期"]}"
+        return f"{i}. [{t["类型"]}] {t["项目"]}  {分转元(t['金额'])} 元  {t["日期"]}"
     def search_lines(self, 关键词):
         列表 = []
         for i,t in enumerate(self.记录,1):
@@ -54,16 +60,9 @@ class MoneyList:
         return 总收入,总支出
     def summary(self):
         y = self.total()
-        print(f"总收入: {int(y[0])//100}.{int(y[0])%100:02d} 元")
-        print(f"总支出: {int(y[1])//100}.{int(y[1])%100:02d} 元")
-        结余 = int(y[0]) - int(y[1])
-        if 结余 < 0:
-            符号 = "-"
-            绝对 = -结余
-        else:
-            符号 = ""
-            绝对 = 结余
-        print(f"结余: {符号}{绝对 // 100}.{绝对 % 100:02d} 元")
+        print(f"总收入: {分转元(y[0])} 元")
+        print(f"总支出: {分转元(y[1])} 元")
+        print(f"结余: {分转元(y[0] - y[1])} 元")
     def delete(self, index):
         if index < 1 or index > len(self.记录):
             return None

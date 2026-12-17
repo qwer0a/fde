@@ -15,7 +15,11 @@ def check(名字, 条件):
     else:
         print(f"FAIL {名字}")
         bad = bad + 1
-
+check("分转元 1200 → 12.00", moneylib.分转元(1200) == "12.00")
+check("分转元 1205 → 12.05", moneylib.分转元(1205) == "12.05")
+check("分转元 100 → 1.00", moneylib.分转元(100) == "1.00")
+check("分转元 0 → 0.00", moneylib.分转元(0) == "0.00")
+check("分转元 -3750 → -37.50", moneylib.分转元(-3750) == "-37.50")
 x = moneylib.MoneyList()
 check("文件不存在时，load 返回空清单", x.记录 == [])
 x.add("早饭", 1200, "支出", "2026-12-16")
