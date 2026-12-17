@@ -1,4 +1,7 @@
 import moneylib
+import os
+if os.path.exists("test_money.json"):
+    os.remove("test_money.json")
 moneylib.FILE = "test_money.json"
 
 ok = 0
@@ -14,8 +17,7 @@ def check(名字, 条件):
         bad = bad + 1
 
 x = moneylib.MoneyList()
-x.记录 = []
-check("新建的空清单，记录是空的",x.记录 == [])
+check("文件不存在时，load 返回空清单", x.记录 == [])
 x.add("早饭", 1200, "支出", "2026-12-16")
 check("加一条后长度是 1", len(x.记录) == 1)
 check("lines()的格式对",x.lines() == ["1. [支出] 早饭  12.00 元  2026-12-16"])
@@ -37,4 +39,21 @@ x.记录 = [
 ]
 check("x.记录搜早饭搜索出来是对的",x.search_lines("早饭") == ["2. [支出] 早饭  12.00 元  2026-12-16"])
 check("搜不到返回的是[]",x.search_lines("不存在") == [])
+x = moneylib.MoneyList()
+x.add("测试项", 100, "支出", "2026-12-17")
+y = moneylib.MoneyList()
+check("add 之后长度为2，新读出来的有 2 条",len(y.记录) == 2)
+
+check("add 之后重新读出来还在", y.记录[1] == {"项目": "测试项", "金额": 100, "类型": "支出", "日期": "2026-12-17"})
+z = moneylib.MoneyList()
+y.delete(1)
+z = moneylib.MoneyList()
+check("删光之后重新读出来是空",z.记录 == [])
+w = moneylib.MoneyList()
+w.add("测试", 1000, "支出", "2026-12-17")
+w = moneylib.MoneyList()
+w.update(1, "改过的", 200, "收入", "2026-12-18")
+w = moneylib.MoneyList()
+check("第一项被改了",w.记录[0]["项目"] == "改过的")
+
 print(f"通过 {ok} 条，失败 {bad} 条")
