@@ -55,4 +55,9 @@ w = moneylib.MoneyList()
 z.update(1, "改过的", 200, "收入", "2026-12-18")
 w = moneylib.MoneyList()
 check("第一项被改了",w.记录[0]["项目"] == "改过的")
+with open("test_money.json", "w", encoding="utf-8") as f:
+    f.write("{坏的}")
+v = moneylib.MoneyList()
+check("坏数据文件不崩，返回空清单", v.记录 == [])
+
 print(f"通过 {ok} 条，失败 {bad} 条")

@@ -1,4 +1,6 @@
 import json
+import os
+import datetime
 FILE = "money.json"
 
 class MoneyList:
@@ -9,6 +11,11 @@ class MoneyList:
             with open(FILE,"r",encoding="utf-8") as f:
                 return json.load(f)
         except FileNotFoundError:
+            return []
+        except json.JSONDecodeError:
+            备份名 = FILE + "." + datetime.datetime.now().strftime("%Y%m%d%H%M%S%f") + ".bad"
+            os.rename(FILE, 备份名)
+            print(f"数据文件坏了，已备份为 {备份名}，本次用空清单启动")
             return []
     def save(self):
         with open(FILE,"w",encoding="utf-8") as f:
