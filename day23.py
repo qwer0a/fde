@@ -19,6 +19,8 @@ while True:
                                                   extra_body={"thinking": {"type": "enabled"}},
                                                   reasoning_effort="low",
                                                   stream_options={"include_usage": True})
+        总token = 0
+        总用时 = 0
         用量 = None
         全文 = ""
         for 块 in response:
@@ -32,4 +34,4 @@ while True:
                 全文 += 文本
         print()
         消息.append({"role": "assistant", "content": 全文})
-        print(块.usage)
+        print(用量)

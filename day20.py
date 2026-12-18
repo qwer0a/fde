@@ -8,11 +8,10 @@ resp = requests.post(
     headers={"Authorization": f"Bearer {key}"},
     json={
         "model": "deepseek-flash",
-        "messages": [{"role": "user", "content": "用一句话解释什么是 API"}],
+        "messages": [{"role": "user", "content": "我是零基础，学 Python 该先学什么"}],
     },
     timeout=30,
 )
-print("状态码:", resp.status_code)
 data = resp.json()
 print(data["choices"][0]["message"]["content"])
 print(data["usage"])
