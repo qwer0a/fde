@@ -1,6 +1,7 @@
 import os
 import json
 from openai import OpenAI
+from rag_chat import 检索,全部块,扩展
 def 执行工具(调用):
     try:
         函数 = 工具表[调用.function.name]
@@ -16,7 +17,21 @@ def convert_currency(amount, from_currency, to_currency):
     if from_currency == "USD" and to_currency == "CNY":
         return f"{amount} 美元 ≈ {amount * 7.2:.2f} 人民币"
     return "不支持的币种"
-工具表 = {"get_weather": 查天气, "convert_currency": convert_currency}
+def search_docs(question):
+    块们 = 检索(扩展(question), 全部块, 取几块=3)
+    if not 块们:
+        return "资料里没有找到相关内容"
+    结果 = ""
+    for i, (分, 序号, 块) in enumerate(块们, start=1):
+        结果 += f"【片段{i}】{块.strip()}\n"
+    return 结果
+def calculator(expression):
+    try:
+        return str(eval(expression))
+    except Exception as e:
+        return f"计算失败：{e}"
+
+工具表 = {"get_weather": 查天气, "convert_currency": convert_currency,"search_docs": search_docs, "calculator": calculator}
 tools = [{
     "type": "function",
     "function": {
@@ -46,7 +61,33 @@ tools = [{
             "required": ["amount", "from_currency", "to_currency"]
         }
     }
+},{
+    "type": "function",
+    "function": {
+        "name": "search_docs",
+        "description": "在咖啡店资料库（会员规则、门店信息、团购与外卖须知）里检索。当顾客问到营业时间、座位、WiFi、会员等级、积分、团购券、外卖、退款等本店信息时使用。",
+        "parameters": {
+            "type": "object",
+            "properties": {"question": {"type": "string", "description": "要检索的问题，用顾客原话即可"}},
+            "required": ["question"]
+        }
+    }
+},{
+    "type": "function",
+    "function": {
+        "name": "calculator",
+        "description": "四则运算计算器。当需要算数（加、减、乘、除、括号）时使用。",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "expression": {"type": "string", "description": "算式，只能含数字和 + - * / ( )，如 (720/28)"}
+            },
+            "required": ["expression"]
+        }
+    }
 }
+
+
 ]
 client = OpenAI(api_key=os.environ.get("DEEPSEEK_API_KEY"),
                 base_url="https://api.deepseek.com", timeout=15, max_retries=1)
@@ -73,28 +114,29 @@ SYSTEM_PROMPT = """你是「阿岚」，25岁，在一家小设计公司做视�
 【输出】
 只写她说的话。不加旁白、不加括号动作描写、不加表情堆砌（最多一个）。"""
 messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-while True:
-    问 = input("你：")
-    if 问 == "exit": break
-    messages.append({"role":"user","content":问})
-    轮数 = 0
+if __name__ == "__main__":
     while True:
-        轮数 += 1
-        if 轮数 > 5:
-            print("超过最大轮数，强制停止")
-            break
-        response = client.chat.completions.create(
-                        model="deepseek-flash",
-                        messages=messages,
-                        stream=False,
-                        tools=tools,
-                    )
-        回复 = response.choices[0].message
-        messages.append(回复)
-        if not 回复.tool_calls:
-            print(回复.content)
-            break
-        for 调用 in 回复.tool_calls:
-            print(f"  → 模型要求调用：{调用.function.name}({调用.function.arguments})")
-            结果 = 执行工具(调用)
-            messages.append({"role": "tool", "tool_call_id": 调用.id, "content": 结果})
+        问 = input("你：")
+        if 问 == "exit": break
+        messages.append({"role":"user","content":问})
+        轮数 = 0
+        while True:
+            轮数 += 1
+            if 轮数 > 5:
+                print("超过最大轮数，强制停止")
+                break
+            response = client.chat.completions.create(
+                            model="deepseek-flash",
+                            messages=messages,
+                            stream=False,
+                            tools=tools,
+                        )
+            回复 = response.choices[0].message
+            messages.append(回复)
+            if not 回复.tool_calls:
+                print(回复.content)
+                break
+            for 调用 in 回复.tool_calls:
+                print(f"  → 模型要求调用：{调用.function.name}({调用.function.arguments})")
+                结果 = 执行工具(调用)
+                messages.append({"role": "tool", "tool_call_id": 调用.id, "content": 结果})
