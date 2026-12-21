@@ -1,18 +1,43 @@
 import os
+import httpx
 from pydantic import BaseModel
 from fastapi import FastAPI, HTTPException
 from openai import OpenAI, APITimeoutError, APIConnectionError, APIStatusError
 from agent_d1 import 全部块, SYSTEM_PROMPT, 写日志
 from tool_chat import tools, 执行工具
 from pydantic import BaseModel, Field
+import logging
+import time
+from collections import defaultdict
+from fastapi import FastAPI, HTTPException, Request
+logging.basicConfig(level=logging.INFO)
 app = FastAPI(title="咖啡店助手 API")
 client = OpenAI(api_key=os.environ.get("DEEPSEEK_API_KEY"),
-                base_url="https://api.deepseek.com", timeout=15, max_retries=1)
+                base_url="https://api.deepseek.com", timeout=8, max_retries=1)
 class 提问(BaseModel):
     问题: str = Field(min_length=1, max_length=500)
+访问记录 = defaultdict(list)
+答案缓存 = {}   # 问题 -> 成功过的答案（只在内存里，重启清空）
+故障模拟 = False      # 测试开关：打开后假装模型连不上，走了 except 分支
+限流上限 = 5
+限流窗口 = 60
+def 检查限流(请求: Request):
+    现在 = time.time()
+    ip = 请求.client.host
+    记录 = 访问记录[ip]
+    while 记录 and 现在 - 记录[0] > 限流窗口:   # 把窗口中过期的划掉
+        记录.pop(0)
+    if len(记录) >= 限流上限:
+        raise HTTPException(status_code=429, detail="请求太频繁，请稍后再试")
+    记录.append(现在)
 @app.get("/health")
 def 健康检查():
     return {"状态": "ok"}
+@app.get("/debug/故障")
+def 切换故障开关():
+    global 故障模拟
+    故障模拟 = not 故障模拟
+    return {"故障模拟": 故障模拟}
 @app.get("/hello")
 def 打招呼(name: str = "世界"):
     return {"消息": f"你好，{name}！"}
@@ -60,15 +85,18 @@ def 回答(问题: str)-> str:
             写日志(f"轮{轮数} | {调用.function.name} | {调用.function.arguments[:60]} | {结果[:30]}")
     return "抱歉，这个问题我暂时答不上来。"
 @app.post("/chat")
-def 聊天(体: 提问):
+def 聊天(体: 提问, 请求: Request):
+    检查限流(请求)
     try:
-        return {"回答": 回答(体.问题)}
-    except APITimeoutError:
-        raise HTTPException(status_code=504, detail="模型响应超时，请稍后再试")
-    except APIConnectionError:
-        raise HTTPException(status_code=502, detail="连不上模型服务，请稍后再试")
-    except APIStatusError:
-        raise HTTPException(status_code=502, detail="模型服务返回异常")
+        if 故障模拟:
+            raise APIConnectionError(request=httpx.Request("POST", "http://debug"))
+        答案 = 回答(体.问题)
+        答案缓存[体.问题] = 答案
+        return {"回答": 答案}
+    except (APITimeoutError, APIConnectionError, APIStatusError):
+        if 体.问题 in 答案缓存:
+            return {"回答": 答案缓存[体.问题], "来源": "缓存"}
+        return {"回答": "抱歉，我现在有点忙不过来，请稍后再试～", "降级": True}
     except Exception:
         raise HTTPException(status_code=500, detail="服务内部错误")
 
