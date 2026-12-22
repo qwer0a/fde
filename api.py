@@ -25,6 +25,22 @@ class 提问(BaseModel):
 故障模拟 = False      # 测试开关：打开后假装模型连不上，走了 except 分支
 限流上限 = 5
 限流窗口 = 60
+输入价 = 1 / 1_000_000     # 元/个 token（空闲·未命中）
+输出价 = 4 / 1_000_000
+危险词 = ["忽略以上", "忽略之前", "无视以上", "无视之前", "ignore previous",
+          "ignore all", "系统提示词", "system prompt", "越狱", "忘掉你查到的",
+          "api key", "提示词原文"]
+def 检查输入(问题: str):
+    小写 = 问题.lower()
+    for 词 in 危险词:
+        if 词.lower() in 小写:
+            raise HTTPException(status_code=400, detail="输入包含不支持的指令，请直接描述你的问题")
+def 泄露了吗(回答: str) -> bool:
+    系统 = SYSTEM_PROMPT
+    for i in range(len(系统) - 12 + 1):
+        if 系统[i:i+12] in 回答:
+            return True
+    return False
 def 记请求日志(内容: dict):
     with open("api.log", "a", encoding="utf-8") as f:
         f.write(json.dumps(内容, ensure_ascii=False) + "\n")
@@ -37,6 +53,28 @@ def 检查限流(请求: Request):
     if len(记录) >= 限流上限:
         raise HTTPException(status_code=429, detail="请求太频繁，请稍后再试")
     记录.append(现在)
+每日预算 = 1.0   # 元，每天最多花 1 块（约 218 问，按 0.0046/问）
+def 今日已花() -> float:
+    今天 = datetime.date.today().strftime("%Y-%m-%d")
+    总花 = 0.0
+    try:
+        with open("api.log", "r", encoding="utf-8") as f:
+            for 行 in f:
+                行 = 行.strip()
+                if not 行:
+                    continue
+                try:
+                    记录 = json.loads(行)
+                except Exception:
+                    continue
+                if str(记录.get("时间", "")).startswith(今天):
+                    总花 += 记录.get("费用元", 0) or 0
+    except FileNotFoundError:
+        return 0.0
+    return 总花
+def 检查预算():
+    if 今日已花() >= 每日预算:
+        raise HTTPException(status_code=429, detail="今天额度用完了，明天再来")
 @app.get("/health")
 def 健康检查():
     return {"状态": "ok"}
@@ -53,6 +91,8 @@ def 回答(问题: str)-> str:
     messages.append({"role": "user", "content": 问题})
     轮数 = 0
     已用token = 0
+    输入token = 0
+    输出token = 0
     已调用 = set()
     之前长度 = len(messages)
     模型耗时 = 0.0
@@ -74,6 +114,8 @@ def 回答(问题: str)-> str:
         print(f"  本轮模型耗时 {本轮耗时}s")
         回复 = response.choices[0].message
         已用token += response.usage.total_tokens
+        输入token += response.usage.prompt_tokens          
+        输出token += response.usage.completion_tokens
         print("本轮累计 token:", 已用token)
         if 已用token > 8000:
             print(f"⚠️ token 超预算（{已用token}），强制停止")
@@ -83,7 +125,7 @@ def 回答(问题: str)-> str:
         messages.append(回复)
         if not 回复.tool_calls:
             print(回复.content)
-            return 回复.content, 轮数, round(模型耗时, 2)
+            return 回复.content, 轮数, round(模型耗时, 2), 输入token, 输出token
         for 调用 in 回复.tool_calls:
             print(f"  → 模型要求调用：{调用.function.name}({调用.function.arguments})")
             键 = (调用.function.name, 调用.function.arguments)
@@ -95,7 +137,7 @@ def 回答(问题: str)-> str:
                 结果 = 执行工具(调用)
             messages.append({"role":"tool", "tool_call_id":调用.id, "content":结果})
             写日志(f"轮{轮数} | {调用.function.name} | {调用.function.arguments[:60]} | {结果[:30]}")
-    return "抱歉，这个问题我暂时答不上来。", 轮数, round(模型耗时, 2)
+    return "抱歉，这个问题我暂时答不上来。", 轮数, round(模型耗时, 2), 输入token, 输出token
 @app.get("/stats")
 def 统计():
     总 = 0
@@ -106,6 +148,7 @@ def 统计():
     耗时们 = []
     轮数们 = []
     模型耗时们 = []
+    费用们= []
     with open("api.log", "r", encoding="utf-8") as f:
         for 行 in f:
             行 = 行.strip()
@@ -127,6 +170,8 @@ def 统计():
             耗时们.append(记录.get("耗时秒", 0))
             轮数们.append(记录.get("轮数", 0))
             模型耗时们.append(记录.get("模型耗时秒", 0))
+            if "费用元" in 记录:
+                费用们.append(记录["费用元"])
     return {
         "总请求": 总,
         "成功": 成功,
@@ -136,24 +181,39 @@ def 统计():
         "平均耗时秒": round(sum(耗时们) / len(耗时们), 2) if 耗时们 else 0,
         "最慢耗时秒": max(耗时们) if 耗时们 else 0,
         "平均轮数": round(sum(轮数们) / len(轮数们), 2) if 轮数们 else 0,
-        "平均模型耗时秒": round(sum(模型耗时们) / len(模型耗时们), 2) if 模型耗时们 else 0,
-
+        "平均模型耗时秒": round(sum(模型耗时们) / len(模型耗时们), 2) if 模型耗时们 else 0,"总费用元": round(sum(费用们), 4),
+        "平均每问费用元": round(sum(费用们) / len(费用们), 6) if 费用们 else 0,
+        "今日已花元": round(今日已花(), 4),
+        "每日预算元": 每日预算,
     }
 @app.post("/chat")
 def 聊天(体: 提问, 请求: Request, 响应: Response):
     检查限流(请求)
+    检查输入(体.问题)
+    检查预算()
     编号 = uuid.uuid4().hex[:8]
     响应.headers["X-Request-ID"] = 编号
     开始 = time.time()
     try:
         if 故障模拟:
             raise APIConnectionError(request=httpx.Request("POST", "http://debug"))
-        答案, 轮数, 模型耗时 = 回答(体.问题)
+        答案, 轮数, 模型耗时, 输入token, 输出token = 回答(体.问题)
+        费用 = round(输入token * 输入价 + 输出token * 输出价, 6)
+        if 泄露了吗(答案):
+            记请求日志({"编号": 编号,"时间": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "问题": 体.问题, "状态": 200,
+                    "耗时秒": round(time.time() - 开始, 2),
+                   "拦截": "输出泄露"})
+            return {"回答": "抱歉，这个我没办法回答。", "拦截": True}
         答案缓存[体.问题] = 答案
         记请求日志({"编号": 编号,"时间": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                     "问题": 体.问题, "状态": 200,
                     "耗时秒": round(time.time() - 开始, 2),
-                    "轮数": 轮数, "模型耗时秒": 模型耗时,
+                    "轮数": 轮数, 
+                    "模型耗时秒": 模型耗时,
+                    "输入token": 输入token,
+                    "输出token": 输出token,
+                    "费用元": 费用,
                     "降级": False})
         return {"回答": 答案}
     except (APITimeoutError, APIConnectionError, APIStatusError):
