@@ -1,5 +1,7 @@
 # 陪玩搭子 · Case Study 初稿（W26 D5）
 
+> 定稿已移至 `game-buddy/case-study.md`（W28 D2）。本文件留作初稿存档。
+
 > 一句话：一个会接情绪、记得你、有账号、能语音聊的 AI 陪玩搭子——面向深夜打游戏没人说话的年轻人。用 DeepSeek + FastAPI + 浏览器 Web Speech API 做成，五周从选题走到可演示。
 
 ## 1. 题目从哪来
