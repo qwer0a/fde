@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>陪玩搭子 · 语音版</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; max-width: 520px; margin: 0 auto; padding: 16px; background: #14161a; color: #e8e8e8; }
+  h1 { font-size: 20px; text-align: center; }
+  #登录区 input { width: 46%; padding: 8px; margin: 4px 1%; border-radius: 8px; border: 1px solid #444; background: #222; color: #eee; }
+  button { padding: 8px 14px; border-radius: 8px; border: none; background: #3b6ef5; color: #fff; font-size: 15px; cursor: pointer; margin: 4px; }
+  button:disabled { background: #555; }
+  #聊天区 { min-height: 320px; max-height: 55vh; overflow-y: auto; margin: 12px 0; padding: 8px; background: #1d2026; border-radius: 12px; }
+  .气泡 { margin: 8px 0; padding: 10px 12px; border-radius: 12px; line-height: 1.5; white-space: pre-wrap; }
+  .我 { background: #2b4a8b; text-align: right; }
+  .它 { background: #2a2d34; }
+  .转介 { background: #5a2323; border: 1px solid #a33; }
+  #输入区 { display: flex; gap: 6px; flex-wrap: wrap; }
+  #文字框 { flex: 1; min-width: 180px; padding: 10px; border-radius: 10px; border: 1px solid #444; background: #222; color: #eee; font-size: 16px; }
+  #麦克风 { font-size: 20px; background: #e0553b; padding: 10px 16px; }
+  #状态 { color: #9aa; font-size: 13px; margin: 6px 2px; min-height: 18px; }
+  label { font-size: 14px; color: #bbb; }
+</style>
+</head>
+<body>
+<h1>陪玩搭子</h1>
+
+<div id="登录区">
+  <input id="用户名" placeholder="用户名" autocomplete="username">
+  <input id="密码" placeholder="密码" type="password" autocomplete="current-password">
+  <div>
+    <button onclick="注册()">注册</button>
+    <button onclick="登录()">登录</button>
+    <span id="登录状态" style="font-size:13px;color:#9aa"></span>
+  </div>
+</div>
+
+<div id="聊天区"></div>
+
+<div id="输入区">
+  <input id="文字框" placeholder="说点什么，或点右边跟我说话" onkeydown="if(event.key==='Enter')发文字()">
+  <button id="麦克风" onclick="开始听()">🎤 说话</button>
+  <button onclick="发文字()">发送</button>
+</div>
+<div id="状态"></div>
+<div><label><input type="checkbox" id="朗读" checked> 回答朗读出来</label></div>
+
+<script>
+let token = null;
+const 基 = "";   // 同源，直接 /login /chat
+
+async function 调(路径, 数据) {
+  const 头 = {"Content-Type": "application/json"};
+  if (token) 头["Authorization"] = "Bearer " + token;
+  const r = await fetch(基 + 路径, {method: "POST", headers: 头, body: JSON.stringify(数据)});
+  return {状态: r.status, 体: await r.json()};
+}
+
+async function 注册() {
+  const r = await 调("/register", {用户名: 用户名.value, 密码: 密码.value});
+  登录状态.textContent = r.体.消息 || r.体.detail;
+}
+async function 登录() {
+  const r = await 调("/login", {用户名: 用户名.value, 密码: 密码.value});
+  if (r.状态 !== 200) { 登录状态.textContent = r.体.detail || "登录失败"; return; }
+  token = r.体.token;
+  登录状态.textContent = "已登录：" + 用户名.value;
+}
+
+function 加气泡(字, 类) {
+  const d = document.createElement("div");
+  d.className = "气泡 " + 类;
+  d.textContent = 字;
+  聊天区.appendChild(d);
+  聊天区.scrollTop = 聊天区.scrollHeight;
+}
+
+function 朗读(字) {
+  if (!朗读.checked || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(字);
+  u.lang = "zh-CN";
+  speechSynthesis.speak(u);
+}
+
+async function 发(问题) {
+  if (!token) { 状态.textContent = "先在上方登录哦"; return; }
+  if (!问题.trim()) return;
+  加气泡(问题, "我");
+  const r = await 调("/chat", {问题});
+  if (r.状态 !== 200) { 加气泡("（" + (r.体.detail || r.状态) + "）", "它"); return; }
+  加气泡(r.体.回答, r.体.转介 ? "它 转介" : "它");
+  朗读(r.体.回答);
+}
+function 发文字() {
+  const 字 = 文字框.value; 文字框.value = ""; 发(字);
+}
+
+// ---------- 语音识别（浏览器自带 Web Speech API）----------
+const 识别器 = (window.SpeechRecognition || window.webkitSpeechRecognition) ? new (window.SpeechRecognition || window.webkitSpeechRecognition)() : null;
+if (识别器) {
+  识别器.lang = "zh-CN";
+  识别器.interimResults = false;
+  识别器.maxAlternatives = 1;
+  识别器.onstart = () => { 状态.textContent = "听你说…"; 麦克风.disabled = true; };
+  识别器.onend = () => { 麦克风.disabled = false; };
+  识别器.onerror = (e) => { 状态.textContent = "没听清或识别失败：" + e.error; };
+  识别器.onresult = (e) => {
+    状态.textContent = "";
+    const 字 = e.results[0][0].transcript;
+    发(字);
+  };
+} else {
+  麦克风.disabled = true;
+  状态.textContent = "这个浏览器不支持语音识别，请用 Edge 或 Chrome 打开";
+}
+function 开始听() {
+  if (!识别器) return;
+  try { 识别器.start(); } catch (e) { 状态.textContent = "识别器启动失败：" + e.message; }
+}
+</script>
+</body>
+</html>

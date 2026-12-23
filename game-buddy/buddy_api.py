@@ -130,6 +130,12 @@ def 健康检查():
     return {"状态": "ok"}
 
 
+@app.get("/voice")
+def 语音页():
+    from fastapi.responses import FileResponse
+    return FileResponse(os.path.join(目录, "voice.html"))
+
+
 @app.post("/register")
 def 注册(体: 账号体):
     return {"消息": 账号注册(体.用户名, 体.密码)}
