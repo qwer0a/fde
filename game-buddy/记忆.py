@@ -6,6 +6,7 @@ from datetime import datetime
 记忆文件 = os.path.join(目录, "memory.json")
 
 最多条数 = 20
+摘要字数上限 = 120
 
 
 def 读全部() -> dict:
@@ -20,26 +21,55 @@ def 写全部(表: dict) -> None:
         json.dump(表, f, ensure_ascii=False, indent=2)
 
 
+def 摘要文本(记忆: dict) -> str:
+    """摘要兼容两种格式：旧数据是 list，新数据是 str。"""
+    摘 = 记忆.get("摘要", "")
+    return "；".join(摘) if isinstance(摘, list) else (摘 or "")
+
+
 def 读记忆(用户: str) -> dict:
     表 = 读全部()
-    return 表.get(用户, {"摘要": [], "记录": []})
+    return 表.get(用户, {"摘要": "", "记录": []})
+
+
+def 压摘要(旧摘要: str, 新条: list) -> str:
+    """把旧摘要 + 新条目压成不超过 120 字的要点；模型挂了就退回拼接。"""
+    内容 = "；".join(新条)
+    try:
+        from openai import OpenAI
+        c = OpenAI(api_key=os.environ.get("DEEPSEEK_API_KEY"),
+                   base_url="https://api.deepseek.com", timeout=15, max_retries=1)
+        r = c.chat.completions.create(
+            model="deepseek-flash",
+            messages=[
+                {"role": "system", "content": f"你是记忆压缩器。把旧摘要和新条目合并成一条不超过{摘要字数上限}字的中文要点，保留姓名、昵称、玩什么位置/英雄、关键事件；不要编造，没有的不要补。"},
+                {"role": "user", "content": f"旧摘要：{旧摘要 or '（空）'}\n新条目：{内容}"},
+            ])
+        压 = (r.choices[0].message.content or "").strip()
+        if 压:
+            return 压
+    except Exception as e:
+        print("压缩失败，退回拼接：", type(e).__name__, e)
+    拼 = (旧摘要 + "；" if 旧摘要 else "") + 内容
+    return 拼[:300]
 
 
 def 记一条(用户: str, 内容: str) -> None:
     表 = 读全部()
-    记忆 = 表.setdefault(用户, {"摘要": [], "记录": []})
+    记忆 = 表.setdefault(用户, {"摘要": "", "记录": []})
+    记忆["摘要"] = 摘要文本(记忆)
     记忆["记录"].append({"时间": datetime.now().strftime("%Y-%m-%d %H:%M"), "内容": 内容})
-    # 超过 20 条：最旧的折进摘要（先直接拼接，不做模型摘要）
+    # 超过 20 条：最旧的压进摘要
     if len(记忆["记录"]) > 最多条数:
         旧的 = 记忆["记录"][: len(记忆["记录"]) - 最多条数]
-        记忆["摘要"].extend(x["内容"] for x in 旧的)
+        记忆["摘要"] = 压摘要(记忆["摘要"], [x["内容"] for x in 旧的])
         记忆["记录"] = 记忆["记录"][-最多条数:]
     写全部(表)
 
 
 def 拼记忆文本(用户: str) -> str:
     记忆 = 读记忆(用户)
-    摘要 = "；".join(记忆["摘要"])
+    摘要 = 摘要文本(记忆)
     最近 = "；".join(x["内容"] for x in 记忆["记录"])
     段 = []
     if 摘要:
@@ -59,14 +89,15 @@ if __name__ == "__main__":
     print("[1] 新用户记忆文本:", repr(拼记忆文本("小美")))
 
     记一条("阿杰", "我叫阿杰，玩打野，喜欢别人叫我杰哥")
-    for i in range(1, 25):
+    for i in range(1, 26):
         记一条("阿杰", f"第{i}次来吐槽：排位又连输")
 
     记忆 = 读记忆("阿杰")
-    print("[2] 记了25条后 记录条数:", len(记忆["记录"]), "摘要条号:", len(记忆["摘要"]))
-    print("[3] 摘要前3条:", 记忆["摘要"][:3])
-    print("[4] 最近记录第一条:", 记忆["记录"][0]["内容"])
+    print("[2] 记了26条后 记录条数:", len(记忆["记录"]))
+    print("[3] 摘要长度(字):", len(记忆["摘要"]), "≤ 上限", 摘要字数上限)
+    print("[3] 摘要内容:", 记忆["摘要"])
     文本 = 拼记忆文本("阿杰")
-    print("[5] 拼进提示词的文本(前120字):")
-    print(文本[:120])
-    print("[6] 还能想起名字吗:", "阿杰" in 文本, "| 打野:", "打野" in 文本)
+    print("[4] 还记着名字吗:", "阿杰" in 文本, "| 打野:", "打野" in 文本)
+    print("[5] 拼进提示词的文本(前150字):")
+    print(文本[:150])
+    print("[6] 旧格式(list 摘要)兼容:", 摘要文本({"摘要": ["a", "b"]}))
