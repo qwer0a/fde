@@ -6,3 +6,7 @@ test_money.json
 docker-data/
 api.log
 *.log
+game-buddy/users.json
+game-buddy/memory.json
+game-buddy/情绪日记.json
+game-buddy/buddy.log
