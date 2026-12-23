@@ -1,6 +1,6 @@
 # 陪玩搭子（game-buddy）
 
-陪打游戏的人吐槽的 AI 搭子：会接情绪、有长记忆、有账号、能语音聊。案例文档见上级目录 `W26-case-study初稿.md`。
+陪打游戏的人吐槽的 AI 搭子：会接情绪、有长记忆、有账号、能语音聊。案例文档见 `case-study.md`（定稿）与上级目录的 `作品集目录.md`。
 
 ## 运行
 
@@ -30,7 +30,7 @@ python -m uvicorn buddy_api:app --host 127.0.0.1 --port 8001
 | 文件 | 作用 |
 |---|---|
 | 账号.py | 注册/登录/令牌校验 |
-| 记忆.py | memory.json 读写（最近 20 条 + 摘要） |
+| 记忆.py | memory.json 读写（缓冲 25 条、压完留 20 条；超了用模型压成 ≤120 字摘要，失败退回拼接） |
 | buddy_tools.py | 工具 log_mood（记情绪日记 → 情绪日记.json） |
 | buddy_agent.py | SYSTEM_PROMPT + Agent 循环 |
 | buddy_api.py | FastAPI 入口 + 全部防线（token/限流/危险词/危机词/泄露/预算） |
@@ -40,6 +40,9 @@ python -m uvicorn buddy_api:app --host 127.0.0.1 --port 8001
 | eval_round2.py | 难例 10 条 |
 | eval_round3.py | 新语料复测 30 条 |
 | 游戏.py | 猜数字状态机（暂缓留档，未接入） |
+| case-study.md | 作品集正文（定稿） |
+| 难例10_盲评表.md | 给真人打分的盲评包（转发给评委） |
+| 盲评答案对照.json | B01–B10 对应类别与助手初评分（评委别看） |
 
 运行产生的 `users.json`、`memory.json`、`情绪日记.json`、`buddy.log` 不进 git。
 
@@ -48,11 +51,11 @@ python -m uvicorn buddy_api:app --host 127.0.0.1 --port 8001
 ```powershell
 # 先以 限流上限=9999 启动服务，然后：
 python eval_buddy.py     # → 评测基线.json
-python eval_round2.py    # → 难例10_首跑.json
+python eval_round2.py    # → 难例10_首跑.json（临时）
 python eval_round3.py    # → 新语料复测.json
 ```
 
-最近结果：主评测 20/20、15/15、5/5、10/10；难例自动 10/10；新语料 30/30。
+最近结果（2026-12-24 全回归）：主评测 20/20、15/15、5/5、10/10；难例自动 10/10（曾出现 1 次 9/10，有随机波动）；新语料 30/30；难例人工初评 4.3/5（待真人数）。
 
 ## Docker（可选）
 
