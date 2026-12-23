@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.vscode/
+.git/
+api.log
+agent_log.txt
+*.md
+eval_baseline.json

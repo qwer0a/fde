@@ -37,8 +37,9 @@ def 检查输入(问题: str):
             raise HTTPException(status_code=400, detail="输入包含不支持的指令，请直接描述你的问题")
 def 泄露了吗(回答: str) -> bool:
     系统 = SYSTEM_PROMPT
-    for i in range(len(系统) - 12 + 1):
-        if 系统[i:i+12] in 回答:
+    指令 = 系统[系统.index("必须先"):]   # 只取"必须先调用 search_docs..."这段指令，话题清单不算
+    for i in range(len(指令) - 12 + 1):
+        if 指令[i:i+12] in 回答:
             return True
     return False
 def 记请求日志(内容: dict):
