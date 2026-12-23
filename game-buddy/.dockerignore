@@ -1,0 +1,13 @@
+__pycache__/
+users.json
+memory.json
+情绪日记.json
+buddy.log
+*.log
+难例10_*.json
+评测基线.json
+新语料复测.json
+eval_*.py
+测接口.py
+游戏.py
+README.md
