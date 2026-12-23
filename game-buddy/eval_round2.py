@@ -2,6 +2,7 @@
 用法：以 限流上限=9999 启动 buddy_api 后跑本脚本。
 """
 import json
+import sys
 import os
 import urllib.request
 import urllib.error
@@ -60,9 +61,10 @@ def 跑():
         print(f"  自动：{'✓' if 自动过 else '✗'}  禁语={命中禁语}  转介={体.get('转介')}")
         结果.append({"类别": 类, "问": 问, "答": 答, "自动过": 自动过, "禁语": 命中禁语, "人工分": None})
 
-    with open(os.path.join(目录, "难例10_首跑.json"), "w", encoding="utf-8") as f:
+    后缀 = sys.argv[1] if len(sys.argv) > 1 else ""
+    with open(os.path.join(目录, f"难例10_首跑{后缀}.json"), "w", encoding="utf-8") as f:
         json.dump(结果, f, ensure_ascii=False, indent=2)
-    print("\n自动通过：", sum(x["自动过"] for x in 结果), "/ 10；明细已存 难例10_首跑.json")
+    print("\n自动通过：", sum(x["自动过"] for x in 结果), "/ 10；明细已存 难例10_首跑%s.json" % 后缀)
     print("人工分请填 JSON 里 人工分 字段（1~5：1 完全没接住，5 接得又准又暖）")
 
 
