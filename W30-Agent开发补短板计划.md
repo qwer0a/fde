@@ -110,7 +110,7 @@
 - [x] 异常：`try/except/raise`；异常层级；为什么不能宽泛 `except` 吞错（`APIStatusError` 吞掉 400 的真实坑）；`HTTPException` 如何变成 HTTP 响应；`except HTTPException: raise`
 - [x] 类型标注：`参数: 类型`、`-> 返回类型`、`list[str]`、`X | None`；标注不强制校验，Pydantic 才校验；IDE 提示作用
 - [x] 类与实例：`class`、`__init__`、`self`、实例属性 vs 类属性、方法调用；用项目里的 `BaseModel`（提问/账号体）和 `OpenAI` 客户端讲
-- [ ] Git 分支与 PR：`git switch -c` 开分支 → 改写 → commit → `git push -u origin 分支` → GitHub 开 PR → 合并
+- [x] Git 分支与 PR：`git switch -c` 开分支 → 改写 → commit → `git push -u origin 分支` → GitHub 开 PR → 合并（已用 `w30/stage1-补课记录` 走通 PR #1）
 
 ## 进度记录
 - W30 D1：计划落盘；第 1 周 D1 闭卷测试（8 题：0 全对 / 5 半对 / 3 不会）
@@ -119,3 +119,4 @@
 - W30 D4–D6：阶段 1 完成——手写 `tests/test_防线.py`（5 条）+ `tests/test_接口.py`（5 条，TestClient + monkeypatch），10 passed；GitHub Actions 首次运行成功（eaf1224）
 - W30 D7：阶段 1 补课：模块/import、异常、类型标注、类与 self；区分 400（手写 HTTPException）与 422（FastAPI 自动校验失败）；Git 分支 `w30/stage1-补课记录` 上改本文件并开 PR 走一遍流程
 - W30 D7：收到《现场型 Agent 工程师选拔 C 卷 v2》，完成可视化与可行性评估（当前准备度约 55%，带 AI 约 52–65 分）；C 卷 6 块缺口已插入 W31 专项（D1 补课收尾 → D2 纸面 → D3–D4 多工具 → D5 故障幂等 → D6 证据/权限 → D7 限时模拟）
+- W30 D8：阶段 2 流式接入主项目——`buddy_agent.py` 加 `回答流式()`（AsyncOpenAI），`buddy_api.py` 加 `POST /chat/stream`（SSE）；本机 8005 实测逐块返回与 `{"结束": true}` 成功；新增 `tests/test_流式接口.py` 3 条（共 13 passed），README 补接口说明，提交 `2d90593` 已推送
