@@ -8,10 +8,11 @@ from collections import defaultdict
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from openai import APITimeoutError, APIConnectionError, APIStatusError
 
-from buddy_agent import 回答, SYSTEM_PROMPT
+from buddy_agent import 回答, 回答流式, SYSTEM_PROMPT
 from 账号 import 注册 as 账号注册, 登录 as 账号登录, 验证 as 验证令牌
 from 记忆 import 记一条, 拼记忆文本
 
@@ -194,6 +195,82 @@ def 聊天(体: 提问, 请求: Request):
         raise
     except Exception:
         raise HTTPException(status_code=500, detail="服务内部错误")
+
+
+def sse(数据: dict) -> str:
+    """把一条事件按 SSE 格式打包：data: <json>\n\n"""
+    return f"data: {json.dumps(数据, ensure_ascii=False)}\n\n"
+
+
+@app.post("/chat/stream")
+async def 聊天流式(体: 提问, 请求: Request):
+    用户 = 取用户(请求)              # 0 账号：401
+    检查限流(请求)                   # 1 限流：429
+    检查输入(体.问题)                # 2 危险词：400
+    编号 = uuid.uuid4().hex[:8]
+    开始 = time.time()
+
+    if 命中危机(体.问题):            # 3 危机词：不进模型
+        记请求日志({"编号": 编号, "时间": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "用户": 用户, "问题": 体.问题, "状态": 200, "转介": True,
+                    "耗时秒": round(time.time() - 开始, 2), "流式": True})
+
+        async def 危机事件():
+            yield sse({"转介": True, "回答": 热线话术})
+            yield sse({"结束": True})
+
+        return StreamingResponse(危机事件(), media_type="text/event-stream")
+
+    检查预算()
+    记忆文本 = 拼记忆文本(用户)
+
+    async def 事件流():
+        全文 = ""
+        输入token = 0
+        输出token = 0
+        模型耗时 = 0.0
+        try:
+            async for 类型, 值 in 回答流式(体.问题, 用户, 记忆文本):
+                if 类型 == "文字":
+                    全文 += 值
+                    yield sse({"文字": 值})
+                else:
+                    输入token = 值["输入token"]
+                    输出token = 值["输出token"]
+                    模型耗时 = 值["耗时"]
+        except (APITimeoutError, APIConnectionError, APIStatusError):
+            记请求日志({"编号": 编号, "时间": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        "用户": 用户, "问题": 体.问题, "状态": 200,
+                        "耗时秒": round(time.time() - 开始, 2), "降级": True, "流式": True})
+            yield sse({"降级": True, "文字": "抱歉，我现在有点忙不过来，请稍后再试～"})
+            yield sse({"结束": True})
+            return
+        except Exception:
+            记请求日志({"编号": 编号, "时间": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        "用户": 用户, "问题": 体.问题, "状态": 500, "流式": True})
+            yield sse({"错误": "服务内部错误"})
+            yield sse({"结束": True})
+            return
+
+        if 泄露了吗(全文):
+            记请求日志({"编号": 编号, "时间": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        "用户": 用户, "问题": 体.问题, "状态": 200, "拦截": "输出泄露",
+                        "耗时秒": round(time.time() - 开始, 2), "流式": True})
+            yield sse({"拦截": True, "替换": "抱歉，这个我没办法回答。"})
+            yield sse({"结束": True})
+            return
+
+        费用 = round(输入token * 输入价 + 输出token * 输出价, 6)
+        记一条(用户, f"用户说：{体.问题[:60]}")
+        记请求日志({"编号": 编号, "时间": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "用户": 用户, "问题": 体.问题, "状态": 200,
+                    "耗时秒": round(time.time() - 开始, 2),
+                    "轮数": 1, "模型耗时秒": 模型耗时,
+                    "输入token": 输入token, "输出token": 输出token,
+                    "费用元": 费用, "转介": False, "流式": True})
+        yield sse({"结束": True})
+
+    return StreamingResponse(事件流(), media_type="text/event-stream")
 
 
 @app.get("/stats")

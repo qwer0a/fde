@@ -22,6 +22,7 @@ python -m uvicorn buddy_api:app --host 127.0.0.1 --port 8001
 | POST | /register | {用户名, 密码} 注册（sha256 加盐存 users.json） |
 | POST | /login | 返回 {token}，之后 Header 带 `Authorization: Bearer <token>` |
 | POST | /chat | {问题}，需 token；返回 {回答}，命中危机词时 `转介: true` |
+| POST | /chat/stream | 同 /chat 的入参与防线，但以 SSE 流式返回：`data: {"文字": "..."}` 逐块推送，最后 `data: {"结束": true}`；暂不支持工具调用（log_mood 仍走 /chat） |
 | GET | /stats | 总请求/转介数/平均耗时/费用 |
 | GET | /voice | 语音页 |
 
@@ -54,7 +55,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest tests -v
 ```
 
-- 10 条：防线 5（哈希/长度/危机词与误伤/危险词拦截）+ 接口 5（无 token 401 / 危险词 400 / 危机词直接转介不调模型 / 正常对话 / 第 6 次 429）
+- 13 条：防线 5（哈希/长度/危机词与误伤/危险词拦截）+ 接口 5（无 token 401 / 危险词 400 / 危机词直接转介不调模型 / 正常对话 / 第 6 次 429）+ 流式接口 3（无 token 401 / SSE 逐块与结束事件 / 危机词直接转介不调模型）
 - 用 `monkeypatch` 把模型调用替换掉，不花钱、不联网，约 1.5 秒跑完
 - push 后 GitHub Actions 自动跑（`.github/workflows/test.yml`）
 
