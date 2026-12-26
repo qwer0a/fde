@@ -106,10 +106,10 @@
 - 图 2《Agent 智能体搭建（全流程）》：8 步顺序基本正确，可当 checklist。修正：顶部“LLM Google ADK”误标（ADK 是框架不是模型）；框架举例偏旧；记忆层把类型与存储介质混在一起；测试评估写得太薄。补充 6 块：安全与权限、可观测与成本、部署运维、状态与持久化、工具健壮性、RAG 细节与评估。
 
 ## 阶段 1 补课清单（用户提出，必须讲清）
-- [ ] 模块与 import：一个 .py 就是一个模块；`import X` vs `from X import Y`；导入时顶层代码会执行；`sys.path` 与找不到模块的原因；`if __name__ == "__main__"`；缓存 `sys.modules`
-- [ ] 异常：`try/except/raise`；异常层级；为什么不能宽泛 `except` 吞错（`APIStatusError` 吞掉 400 的真实坑）；`HTTPException` 如何变成 HTTP 响应；`except HTTPException: raise`
-- [ ] 类型标注：`参数: 类型`、`-> 返回类型`、`list[str]`、`X | None`；标注不强制校验，Pydantic 才校验；IDE 提示作用
-- [ ] 类与实例：`class`、`__init__`、`self`、实例属性 vs 类属性、方法调用；用项目里的 `BaseModel`（提问/账号体）和 `OpenAI` 客户端讲
+- [x] 模块与 import：一个 .py 就是一个模块；`import X` vs `from X import Y`；导入时顶层代码会执行；`sys.path` 与找不到模块的原因；`if __name__ == "__main__"`；缓存 `sys.modules`
+- [x] 异常：`try/except/raise`；异常层级；为什么不能宽泛 `except` 吞错（`APIStatusError` 吞掉 400 的真实坑）；`HTTPException` 如何变成 HTTP 响应；`except HTTPException: raise`
+- [x] 类型标注：`参数: 类型`、`-> 返回类型`、`list[str]`、`X | None`；标注不强制校验，Pydantic 才校验；IDE 提示作用
+- [x] 类与实例：`class`、`__init__`、`self`、实例属性 vs 类属性、方法调用；用项目里的 `BaseModel`（提问/账号体）和 `OpenAI` 客户端讲
 - [ ] Git 分支与 PR：`git switch -c` 开分支 → 改写 → commit → `git push -u origin 分支` → GitHub 开 PR → 合并
 
 ## 进度记录
@@ -117,4 +117,5 @@
 - W30 D2：重述《请求的一生》+ 第 5–8 题口述批改，核心意思基本到位
 - W30 D3：系统路线并入计划；阶段 1 开始：安装 pytest、建 `game-buddy/tests/`
 - W30 D4–D6：阶段 1 完成——手写 `tests/test_防线.py`（5 条）+ `tests/test_接口.py`（5 条，TestClient + monkeypatch），10 passed；GitHub Actions 首次运行成功（eaf1224）
+- W30 D7：阶段 1 补课：模块/import、异常、类型标注、类与 self；区分 400（手写 HTTPException）与 422（FastAPI 自动校验失败）；Git 分支 `w30/stage1-补课记录` 上改本文件并开 PR 走一遍流程
 - W30 D7：收到《现场型 Agent 工程师选拔 C 卷 v2》，完成可视化与可行性评估（当前准备度约 55%，带 AI 约 52–65 分）；C 卷 6 块缺口已插入 W31 专项（D1 补课收尾 → D2 纸面 → D3–D4 多工具 → D5 故障幂等 → D6 证据/权限 → D7 限时模拟）
