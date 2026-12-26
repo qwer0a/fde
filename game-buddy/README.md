@@ -46,6 +46,18 @@ python -m uvicorn buddy_api:app --host 127.0.0.1 --port 8001
 
 运行产生的 `users.json`、`memory.json`、`情绪日记.json`、`buddy.log` 不进 git。
 
+## 单元测试（不调真模型）
+
+```powershell
+cd C:\Users\河豚\Desktop\fde\game-buddy
+python -m pip install -r requirements-dev.txt
+python -m pytest tests -v
+```
+
+- 10 条：防线 5（哈希/长度/危机词与误伤/危险词拦截）+ 接口 5（无 token 401 / 危险词 400 / 危机词直接转介不调模型 / 正常对话 / 第 6 次 429）
+- 用 `monkeypatch` 把模型调用替换掉，不花钱、不联网，约 1.5 秒跑完
+- push 后 GitHub Actions 自动跑（`.github/workflows/test.yml`）
+
 ## 评测
 
 ```powershell

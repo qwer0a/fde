@@ -85,3 +85,4 @@
 - W30 D1：计划落盘；第 1 周 D1 闭卷测试（8 题：0 全对 / 5 半对 / 3 不会）
 - W30 D2：重述《请求的一生》+ 第 5–8 题口述批改，核心意思基本到位
 - W30 D3：系统路线并入计划；阶段 1 开始：安装 pytest、建 `game-buddy/tests/`
+- W30 D4–D6：阶段 1 完成——手写 `tests/test_防线.py`（5 条）+ `tests/test_接口.py`（5 条，TestClient + monkeypatch），10 passed；GitHub Actions 首次运行成功（eaf1224）
