@@ -47,7 +47,7 @@
 
 <script>
 let token = null;
-const 基 = "";   // 同源，直接 /login /chat
+const 基 = "";   // 同源，直接 /login /chat/stream
 
 async function 调(路径, 数据) {
   const 头 = {"Content-Type": "application/json"};
@@ -73,6 +73,7 @@ function 加气泡(字, 类) {
   d.textContent = 字;
   聊天区.appendChild(d);
   聊天区.scrollTop = 聊天区.scrollHeight;
+  return d;
 }
 
 function 朗读(字) {
@@ -87,10 +88,69 @@ async function 发(问题) {
   if (!token) { 状态.textContent = "先在上方登录哦"; return; }
   if (!问题.trim()) return;
   加气泡(问题, "我");
-  const r = await 调("/chat", {问题});
-  if (r.状态 !== 200) { 加气泡("（" + (r.体.detail || r.状态) + "）", "它"); return; }
-  加气泡(r.体.回答, r.体.转介 ? "它 转介" : "它");
-  朗读(r.体.回答);
+  状态.textContent = "搭子正在想…";
+  let 响应;
+  try {
+    响应 = await fetch(基 + "/chat/stream", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+      body: JSON.stringify({问题}),
+    });
+  } catch (e) {
+    状态.textContent = "";
+    加气泡("（连接失败：" + e.message + "）", "它");
+    return;
+  }
+  if (响应.status !== 200) {
+    const 体 = await 响应.json().catch(() => ({}));
+    状态.textContent = "";
+    加气泡("（" + (体.detail || 响应.status) + "）", "它");
+    return;
+  }
+
+  const 气泡 = 加气泡("", "它");
+  let 全文 = "";
+  const 读 = 响应.body.getReader();
+  const 解码 = new TextDecoder("utf-8");
+  let 缓存 = "";
+
+  try {
+    while (true) {
+      const {done, value} = await 读.read();
+      if (done) break;
+      缓存 += 解码.decode(value, {stream: true});
+      let 位置;
+      while ((位置 = 缓存.indexOf("\n\n")) !== -1) {
+        const 块 = 缓存.slice(0, 位置);
+        缓存 = 缓存.slice(位置 + 2);
+        for (const 行 of 块.split("\n")) {
+          if (!行.startsWith("data:")) continue;
+          let 事件;
+          try { 事件 = JSON.parse(行.slice(5).trim()); } catch { continue; }
+          if (事件.文字 !== undefined) {
+            全文 += 事件.文字;
+            气泡.textContent = 全文;
+            聊天区.scrollTop = 聊天区.scrollHeight;
+          } else if (事件.转介) {
+            气泡.classList.add("转介");
+            全文 = 事件.回答 || "";
+            气泡.textContent = 全文;
+          } else if (事件.拦截) {
+            全文 = 事件.替换 || "抱歉，这个我没办法回答。";
+            气泡.textContent = 全文;
+          } else if (事件.错误) {
+            全文 = "（" + 事件.错误 + "）";
+            气泡.textContent = 全文;
+          }
+        }
+      }
+    }
+  } catch (e) {
+    状态.textContent = "";
+    加气泡("（连接中断：" + e.message + "）", "它");
+  }
+  状态.textContent = "";
+  if (全文) 朗读(全文);
 }
 function 发文字() {
   const 字 = 文字框.value; 文字框.value = ""; 发(字);

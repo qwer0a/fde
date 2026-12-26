@@ -11,7 +11,7 @@ python -m uvicorn buddy_api:app --host 127.0.0.1 --port 8001
 ```
 
 - 接口文档：http://127.0.0.1:8001/docs
-- 语音页（用 Edge 打开）：http://127.0.0.1:8001/voice
+- 语音页（用 Edge 打开）：http://127.0.0.1:8001/voice（已接 `/chat/stream`，回答逐字显示；流式暂不接工具，语音页暂时不能触发 `log_mood`）
 - 评测时关掉限流：`$env:限流上限="9999"` 再启动（默认 5 次/分钟）
 
 ## 接口
@@ -35,7 +35,7 @@ python -m uvicorn buddy_api:app --host 127.0.0.1 --port 8001
 | buddy_tools.py | 工具 log_mood（记情绪日记 → 情绪日记.json） |
 | buddy_agent.py | SYSTEM_PROMPT + Agent 循环 |
 | buddy_api.py | FastAPI 入口 + 全部防线（token/限流/危险词/危机词/泄露/预算） |
-| voice.html | 语音前端（Web Speech API） |
+| voice.html | 语音前端（Web Speech API + `/chat/stream` 逐字显示） |
 | 情绪回应守则.md / 危机资源.md | 规则与热线（提示词/话术来源） |
 | eval_buddy.py | 主评测 50 条（20 共情 / 15 危机 / 5 误伤 / 10 工具） |
 | eval_round2.py | 难例 10 条 |
